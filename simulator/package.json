@@ -1,0 +1,9 @@
+{
+  "name": "usine-connectee-modbus-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "main": "server.js",
+  "dependencies": {
+    "modbus-serial": "^8.0.0"
+  }
+}
