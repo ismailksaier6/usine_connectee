@@ -1,0 +1,39 @@
+-- Schema initial - suivi en lecture seule des automates
+CREATE TABLE IF NOT EXISTS plcs (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  ip_address VARCHAR(45) NOT NULL,
+  port SMALLINT UNSIGNED NOT NULL DEFAULT 502,
+  unit_id TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT chk_plc_port CHECK (port BETWEEN 1 AND 65535)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS variables (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  plc_id INT UNSIGNED NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  register_address INT UNSIGNED NOT NULL,
+  register_type ENUM('holding','input') NOT NULL DEFAULT 'holding',
+  data_type ENUM('int16','uint16','int32','uint32','float32') NOT NULL DEFAULT 'uint16',
+  word_order ENUM('ABCD','CDAB','BADC','DCBA') NOT NULL DEFAULT 'ABCD',
+  unit VARCHAR(24) NULL,
+  interval_ms INT UNSIGNED NOT NULL DEFAULT 1000,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  keep_history BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_variable_plc FOREIGN KEY (plc_id) REFERENCES plcs(id) ON DELETE RESTRICT,
+  CONSTRAINT chk_register_address CHECK (register_address <= 65535),
+  CONSTRAINT chk_polling_interval CHECK (interval_ms >= 200)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS measurements (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  variable_id INT UNSIGNED NOT NULL,
+  value DOUBLE NOT NULL,
+  recorded_at DATETIME(3) NOT NULL,
+  CONSTRAINT fk_measurement_variable FOREIGN KEY (variable_id) REFERENCES variables(id) ON DELETE RESTRICT,
+  INDEX idx_measurement_variable_time (variable_id, recorded_at)
+) ENGINE=InnoDB;
