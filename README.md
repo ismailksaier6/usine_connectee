@@ -77,7 +77,7 @@ Détails : [docs/architecture.md](docs/architecture.md).
 ## Arborescence
 
 ```
-usine-connectee/
+usine_connectee/
 ├── frontend/              Pages web servies par Nginx
 │   ├── index.html         Tableau de bord
 │   ├── configuration.html Automates et variables
@@ -113,8 +113,8 @@ usine-connectee/
 ### 1. Récupérer le projet
 
 ```bash
-git clone https://github.com/ismailksaier6/usine-connectee.git
-cd usine-connectee
+git clone https://github.com/ismailksaier6/usine_connectee.git
+cd usine_connectee
 ```
 
 ### 2. Configurer l’environnement
