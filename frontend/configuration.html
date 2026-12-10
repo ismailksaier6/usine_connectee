@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Configuration — Usine Connectée</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/layout.js"></script>
+  </head>
+
+  <body>
+    <header>
+      <h1>SI de l'Usine Connectée</h1>
+      <nav>
+        <a href="index.html">Tableau de bord</a>
+        <a href="configuration.html">Configuration</a>
+        <a href="history.html">Historique</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="page-heading">
+        <h2>Configuration</h2>
+      </div>
+
+      <section class="panel">
+        <h3 class="panel-title">Automates</h3>
+
+        <div class="panel-body">
+          <h4 id="form-title">Ajouter un automate</h4>
+
+          <form id="plc-form" class="plc-form">
+            <div class="form-field">
+              <label for="name">Nom de l'automate</label>
+              <input type="text" id="name" required />
+            </div>
+
+            <div class="form-field">
+              <label for="ip_address">Adresse IP</label>
+              <input type="text" id="ip_address" required />
+            </div>
+
+            <div class="form-field">
+              <label for="port">Port Modbus</label>
+              <input
+                type="number"
+                id="port"
+                value="502"
+                min="1"
+                max="65535"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="unit_id">Unit ID</label>
+              <input
+                type="number"
+                id="unit_id"
+                value="1"
+                min="0"
+                max="255"
+                required
+              />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="submit-btn">Ajouter</button>
+              <button type="button" id="cancel-btn" hidden>Annuler</button>
+            </div>
+          </form>
+
+          <p id="message" role="status"></p>
+
+          <h4>Automates enregistrés</h4>
+
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Adresse IP</th>
+                  <th>Port</th>
+                  <th>Unit ID</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="plc-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="panel-title">Variables Modbus</h3>
+
+        <div class="panel-body">
+          <h4 id="variable-form-title">Ajouter une variable</h4>
+
+          <form id="variable-form" class="variable-form">
+            <div class="form-field">
+              <label for="variable-plc">Automate</label>
+              <select id="variable-plc" required>
+                <option value="">Sélectionner un automate</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="variable-name">Nom de la variable</label>
+              <input type="text" id="variable-name" maxlength="100" required />
+            </div>
+
+            <div class="form-field">
+              <label for="register-address">Adresse du registre</label>
+              <input
+                type="number"
+                id="register-address"
+                min="0"
+                max="65535"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="register-type">Type de registre</label>
+              <select id="register-type">
+                <option value="holding">Holding Register</option>
+                <option value="input">Input Register</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="data-type">Type de données</label>
+              <select id="data-type">
+                <option value="uint16">UINT16</option>
+                <option value="int16">INT16</option>
+                <option value="uint32">UINT32</option>
+                <option value="int32">INT32</option>
+                <option value="float32">FLOAT32</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="word-order">Ordre des octets</label>
+              <select id="word-order">
+                <option value="ABCD">ABCD</option>
+                <option value="CDAB">CDAB</option>
+                <option value="BADC">BADC</option>
+                <option value="DCBA">DCBA</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="variable-unit">Unité</label>
+              <input
+                type="text"
+                id="variable-unit"
+                maxlength="24"
+                placeholder="Ex : °C, bar, rpm"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="interval-ms">Fréquence (ms)</label>
+              <input
+                type="number"
+                id="interval-ms"
+                min="200"
+                value="1000"
+                required
+              />
+            </div>
+
+            <div class="form-field checkbox-field">
+              <label>
+                <input type="checkbox" id="variable-enabled" checked />
+                Variable activée
+              </label>
+            </div>
+
+            <div class="form-field checkbox-field">
+              <label>
+                <input type="checkbox" id="variable-keep-history" />
+                Conserver tout l’historique (sinon seuls les 7 derniers jours sont gardés)
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="variable-submit">
+                Ajouter la variable
+              </button>
+              <button type="button" id="variable-cancel" hidden>Annuler</button>
+            </div>
+          </form>
+
+          <p id="variable-message" role="status"></p>
+
+          <h4>Variables enregistrées</h4>
+
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Automate</th>
+                  <th>Registre</th>
+                  <th>Type</th>
+                  <th>Fréquence</th>
+                  <th>État</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="variable-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/configuration.js"></script>
+    <script src="js/variables.js"></script>
+  </body>
+</html>
