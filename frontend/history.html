@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Historique — Usine Connectée</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/layout.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>SI de l'Usine Connectée</h1>
+      <nav>
+        <a href="index.html">Tableau de bord</a>
+        <a href="configuration.html">Configuration</a>
+        <a href="history.html">Historique</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="page-heading">
+        <h2>Historique</h2>
+      </div>
+
+      <section class="panel">
+        <h3 class="panel-title">Mesures enregistrées</h3>
+
+        <div class="panel-body">
+          <form id="history-form" class="history-form">
+            <div class="form-field">
+              <label for="history-variable">Variable</label>
+              <select id="history-variable">
+                <option value="">Toutes les variables</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="history-from">Du</label>
+              <input type="datetime-local" id="history-from" required />
+            </div>
+
+            <div class="form-field">
+              <label for="history-to">Au</label>
+              <input type="datetime-local" id="history-to" required />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit">Afficher</button>
+              <button type="button" id="export-btn">Exporter en CSV</button>
+            </div>
+          </form>
+
+          <p id="history-message" role="status"></p>
+
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Variable</th>
+                  <th>Valeur</th>
+                  <th>Unité</th>
+                </tr>
+              </thead>
+              <tbody id="history-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/history.js"></script>
+  </body>
+</html>
