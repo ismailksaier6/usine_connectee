@@ -45,8 +45,9 @@ async function createVariable(req, res, next) {
       INSERT INTO variables
       (plc_id, name, register_address,
        register_type, data_type, word_order,
-       unit, interval_ms, enabled, keep_history)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       unit, interval_ms, enabled, keep_history,
+       created_by, updated_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       [
         v.plc_id,
@@ -59,6 +60,8 @@ async function createVariable(req, res, next) {
         v.interval_ms,
         v.enabled,
         v.keep_history,
+        req.user.id,
+        req.user.id,
       ],
     );
 
@@ -113,7 +116,8 @@ async function updateVariable(req, res, next) {
           unit = ?,
           interval_ms = ?,
           enabled = ?,
-          keep_history = ?
+          keep_history = ?,
+          updated_by = ?
       WHERE id = ?
     `,
       [
@@ -127,6 +131,7 @@ async function updateVariable(req, res, next) {
         v.interval_ms,
         v.enabled,
         v.keep_history,
+        req.user.id,
         id,
       ],
     );

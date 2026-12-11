@@ -191,6 +191,43 @@ header nav a[aria-current="page"] {
     radial-gradient(circle at 25px 9px, var(--bar) 6px, transparent 7px);
 }
 
+/* Utilisateur connecté, à droite de l'interrupteur de thème */
+.session {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--bar-muted);
+  white-space: nowrap;
+}
+
+.session button {
+  border-color: var(--bar-muted);
+  background: none;
+  color: var(--bar-ink);
+}
+
+.session button:hover {
+  background: var(--titlebar);
+}
+
+/* Suppression réservée à l'administrateur (le serveur refuse aussi) */
+html:not([data-role="admin"]) .admin-only {
+  display: none;
+}
+
+/* ---------- Connexion ---------- */
+
+.login-panel {
+  max-width: 380px;
+  margin: 48px auto 0;
+}
+
+.login-form {
+  display: grid;
+  gap: 14px;
+}
+
 /* ---------- Mise en page ---------- */
 
 main {
@@ -602,7 +639,8 @@ button[type="submit"]:hover {
 
 /* ---------- Petits écrans ---------- */
 
-@media (max-width: 860px) {
+/* Le bloc utilisateur élargit la barre : la navigation passe en 2e ligne plus tôt */
+@media (max-width: 1180px) {
   header {
     flex-wrap: wrap;
     gap: 0 16px;
@@ -618,7 +656,9 @@ button[type="submit"]:hover {
   header nav a {
     padding: 10px 12px;
   }
+}
 
+@media (max-width: 860px) {
   main {
     padding: 20px 16px 40px;
   }

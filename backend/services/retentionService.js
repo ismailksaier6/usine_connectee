@@ -23,15 +23,6 @@ async function purgeOldMeasurements() {
 }
 
 async function startRetention() {
-  try {
-    // Les bases déjà créées avant cette colonne : schema.sql ne s'exécute qu'au premier démarrage
-    await pool.query(
-      "ALTER TABLE variables ADD COLUMN IF NOT EXISTS keep_history BOOLEAN NOT NULL DEFAULT FALSE AFTER enabled"
-    );
-  } catch (err) {
-    console.error("Migration keep_history échouée, purge désactivée :", err.message);
-    return;
-  }
   await purgeOldMeasurements();
   setInterval(purgeOldMeasurements, PURGE_INTERVAL_MS);
 }

@@ -2,11 +2,14 @@ require('dotenv').config();
 
 const express = require('express');
 const pool = require('./config/database');
+const migrate = require('./config/migrate');
 
 const plcRoutes = require('./routes/plcRoutes');
 const modbusRoutes = require('./routes/modbusRoutes');
 const variableRoutes = require('./routes/variableRoutes');
 const measurementRoutes = require('./routes/measurementRoutes');
+const authRoutes = require('./routes/authRoutes');
+const { requireAuth } = require('./middleware/auth');
 const { startMonitoring } = require('./services/monitoringService');
 const { startRetention } = require('./services/retentionService');
 
@@ -39,7 +42,9 @@ app.get('/api/health', async (_req, res) => {
 });
 
 
-// Routes API
+// Routes API : seules la connexion et /api/health sont publiques
+app.use('/api/auth', authRoutes);
+app.use('/api', requireAuth);
 app.use('/api/plcs', plcRoutes);
 app.use('/api/variables', variableRoutes);
 app.use('/api/modbus', modbusRoutes);
@@ -73,7 +78,15 @@ app.listen(
   '0.0.0.0',
   () => {
     console.log(`Backend listening on ${port}`);
-    startMonitoring();
-    startRetention();
+    migrate()
+      .then(() => {
+        startMonitoring();
+        startRetention();
+      })
+      .catch((err) => {
+        // Sans base à jour, rien ne fonctionne : Docker redémarre le conteneur (restart: unless-stopped)
+        console.error('Database migration failed:', err.message);
+        process.exit(1);
+      });
   }
 );

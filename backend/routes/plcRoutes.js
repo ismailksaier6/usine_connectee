@@ -6,10 +6,11 @@ const {
   updatePLC,
   deletePLC,
 } = require("../controllers/plcController");
+const { requireRole } = require("../middleware/auth");
 
 router.get("/", listPLCs);
 router.post("/", createPLC);
 router.put("/:id", updatePLC);
-router.delete("/:id", deletePLC);
+router.delete("/:id", requireRole("admin"), deletePLC);
 
 module.exports = router;

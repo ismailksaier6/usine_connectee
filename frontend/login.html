@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Connexion — Usine Connectée</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/layout.js"></script>
+  </head>
+
+  <body>
+    <header>
+      <h1>SI de l'Usine Connectée</h1>
+    </header>
+
+    <main>
+      <section class="panel login-panel">
+        <h2 class="panel-title">Connexion</h2>
+
+        <div class="panel-body">
+          <form id="login-form" class="login-form">
+            <div class="form-field">
+              <label for="username">Identifiant</label>
+              <input type="text" id="username" autocomplete="username" required autofocus />
+            </div>
+
+            <div class="form-field">
+              <label for="password">Mot de passe</label>
+              <input type="password" id="password" autocomplete="current-password" required />
+            </div>
+
+            <button type="submit">Se connecter</button>
+          </form>
+
+          <p id="login-message" role="status"></p>
+        </div>
+      </section>
+    </main>
+
+    <script src="js/login.js"></script>
+  </body>
+</html>

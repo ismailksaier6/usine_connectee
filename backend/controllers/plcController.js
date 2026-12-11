@@ -18,8 +18,8 @@ async function createPLC(req, res, next) {
   const { name, ip_address, port, unit_id } = validation.value;
   try {
     const result = await pool.query(
-      "INSERT INTO plcs (name, ip_address, port, unit_id) VALUES (?, ?, ?, ?)",
-      [name, ip_address, port, unit_id],
+      "INSERT INTO plcs (name, ip_address, port, unit_id, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?)",
+      [name, ip_address, port, unit_id, req.user.id, req.user.id],
     );
     res.status(201).json({
       id: Number(result.insertId),
@@ -46,9 +46,9 @@ async function updatePLC(req, res, next) {
   try {
     const result = await pool.query(
       `UPDATE plcs
-       SET name = ?, ip_address = ?, port = ?, unit_id = ?
+       SET name = ?, ip_address = ?, port = ?, unit_id = ?, updated_by = ?
        WHERE id = ?`,
-      [name, ip_address, port, unit_id, req.params.id],
+      [name, ip_address, port, unit_id, req.user.id, req.params.id],
     );
 
     if (result.affectedRows === 0) {
