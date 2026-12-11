@@ -96,6 +96,7 @@ function getVariableFormData() {
 function resetVariableForm() {
   variableForm.reset();
   editingVariableId = null;
+  autoName = "";
   variableSubmit.textContent = "Ajouter la variable";
   variableFormTitle.textContent = "Ajouter une variable";
   variableCancel.hidden = true;
@@ -264,6 +265,17 @@ variableForm.addEventListener("submit", async (event) => {
 });
 
 variableCancel.addEventListener("click", resetVariableForm);
+
+// Nouvelle variable : l'adresse propose le nom (401 → « MW401 »),
+// tant que le nom est vide ou encore celui proposé (jamais en modification)
+const variableName = document.getElementById("variable-name");
+let autoName = "";
+
+document.getElementById("register-address").addEventListener("input", (event) => {
+  if (editingVariableId !== null || variableName.value !== autoName) return;
+  autoName = event.target.value === "" ? "" : `MW${event.target.value}`;
+  variableName.value = autoName;
+});
 
 // Initialisation de la page
 async function initializeVariables() {
