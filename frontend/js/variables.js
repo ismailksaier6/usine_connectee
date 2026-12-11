@@ -74,6 +74,12 @@ async function loadVariablePLCs() {
     });
 
     variablePLC.value = previousSelection;
+
+    // Même liste pour l'import CSV
+    const importPLC = document.getElementById("import-plc");
+    const previousImport = importPLC.value;
+    importPLC.replaceChildren(...[...variablePLC.options].map((o) => new Option(o.text, o.value)));
+    importPLC.value = previousImport;
   } catch (error) {
     showVariableMessage(error.message, true);
   }
@@ -324,6 +330,65 @@ document.getElementById("register-address").addEventListener("input", (event) =>
 document.getElementById("register-address").addEventListener("change", (event) => {
   const parsed = parseRegister(event.target.value);
   if (parsed) event.target.value = parsed.address;
+});
+
+// Import CSV : le serveur vérifie tout et n'importe rien si une ligne est fausse
+const importForm = document.getElementById("import-form");
+const importResult = document.getElementById("import-result");
+
+function showImportResult(title, lines, isError) {
+  const heading = document.createElement("p");
+  heading.textContent = title;
+  heading.style.color = isError ? "var(--fault)" : "var(--ok)";
+  const list = document.createElement("ul");
+  lines.forEach((text) => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    list.append(item);
+  });
+  importResult.replaceChildren(heading, ...(lines.length ? [list] : []));
+}
+
+// Excel enregistre souvent en Windows-1252 (« CSV séparateur point-virgule ») : sans ça, « °C » devient « Â°C »
+async function readCSVFile(file) {
+  const bytes = await file.arrayBuffer();
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
+importForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.getElementById("import-submit");
+  const file = document.getElementById("import-file").files[0];
+  const plcId = document.getElementById("import-plc").value;
+  if (!file || !plcId) return;
+
+  button.disabled = true;
+  importResult.replaceChildren();
+
+  try {
+    const result = await variableRequest(`/variables/import?plcId=${encodeURIComponent(plcId)}`, {
+      method: "POST",
+      headers: { "Content-Type": "text/csv" },
+      body: await readCSVFile(file),
+    });
+
+    showImportResult(
+      `${result.imported} variable${result.imported > 1 ? "s" : ""} importée${result.imported > 1 ? "s" : ""}` +
+        (result.skipped.length ? `, ${result.skipped.length} ignorée${result.skipped.length > 1 ? "s" : ""} (adresse déjà présente) :` : "."),
+      result.skipped.map((s) => `Ligne ${s.line} : ${s.name} (adresse ${s.register_address})`),
+      false,
+    );
+    importForm.reset();
+    await loadVariables();
+  } catch (error) {
+    showImportResult(error.message, error.data?.errors || [], true);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 // Initialisation de la page

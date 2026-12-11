@@ -1,5 +1,6 @@
 const pool = require("../config/database");
 const { validateVariable } = require("../utils/validators");
+const { parseVariablesCSV } = require("../services/variableImportService");
 
 // Récupérer toutes les variables
 async function listVariables(req, res, next) {
@@ -212,9 +213,76 @@ async function deleteVariable(req, res, next) {
   }
 }
 
+// POST /api/variables/import?plcId=4  (corps : le fichier CSV)
+// Une ligne invalide bloque tout l'import ; une adresse déjà présente sur l'automate
+// (ou en double dans le fichier) est ignorée et signalée
+async function importVariables(req, res, next) {
+  const plcId = Number(req.query.plcId);
+  if (!Number.isSafeInteger(plcId) || plcId <= 0) {
+    return res.status(400).json({ error: "Automate invalide" });
+  }
+  if (typeof req.body !== "string" || !req.body.trim()) {
+    return res.status(400).json({ error: "Fichier CSV vide ou illisible" });
+  }
+
+  const { rows, errors } = parseVariablesCSV(req.body, plcId);
+  if (errors.length > 0) {
+    return res.status(400).json({ error: "Fichier refusé, aucune variable importée", errors });
+  }
+
+  let conn;
+  try {
+    conn = await pool.getConnection();
+    await conn.beginTransaction();
+
+    const plc = await conn.query("SELECT id FROM plcs WHERE id = ?", [plcId]);
+    if (plc.length === 0) {
+      await conn.rollback();
+      return res.status(404).json({ error: "Automate introuvable" });
+    }
+
+    const existing = await conn.query(
+      "SELECT register_type, register_address FROM variables WHERE plc_id = ?",
+      [plcId],
+    );
+    const taken = new Set(existing.map((v) => `${v.register_type}:${v.register_address}`));
+
+    const skipped = [];
+    let imported = 0;
+
+    for (const { line, value: v } of rows) {
+      const key = `${v.register_type}:${v.register_address}`;
+      if (taken.has(key)) {
+        skipped.push({ line, name: v.name, register_address: v.register_address });
+        continue;
+      }
+      taken.add(key);
+
+      await conn.query(
+        `INSERT INTO variables
+         (plc_id, name, register_address, register_type, data_type, word_order,
+          unit, interval_ms, enabled, keep_history, formula, created_by, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [v.plc_id, v.name, v.register_address, v.register_type, v.data_type, v.word_order,
+          v.unit, v.interval_ms, v.enabled, v.keep_history, v.formula, req.user.id, req.user.id],
+      );
+      imported++;
+    }
+
+    await conn.commit();
+    res.status(201).json({ imported, skipped });
+  } catch (error) {
+    if (conn) await conn.rollback().catch(() => {});
+    next(error);
+  } finally {
+    if (conn) conn.release();
+  }
+}
+
 module.exports = {
   listVariables,
   createVariable,
   updateVariable,
   deleteVariable,
+  importVariables,
 };
