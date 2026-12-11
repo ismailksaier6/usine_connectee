@@ -209,6 +209,34 @@
 
           <p id="variable-message" role="status"></p>
 
+          <h4>Importer un fichier CSV</h4>
+
+          <form id="import-form" class="import-form">
+            <div class="form-field">
+              <label for="import-plc">Automate</label>
+              <select id="import-plc" required>
+                <option value="">Sélectionner un automate</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="import-file">Fichier (.csv, séparateur « ; »)</label>
+              <input type="file" id="import-file" accept=".csv,text/csv" required />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="import-submit">Importer</button>
+            </div>
+          </form>
+
+          <p class="import-help">
+            Colonnes obligatoires : <code>nom</code> et <code>adresse</code> (ex. %MW401).
+            Une adresse déjà présente sur l'automate est ignorée.
+            <a href="modele-variables.csv" download>Télécharger le modèle</a>
+          </p>
+
+          <div id="import-result" role="status"></div>
+
           <h4>Variables enregistrées</h4>
 
           <div class="table-container">
