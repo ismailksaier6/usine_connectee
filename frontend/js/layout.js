@@ -10,9 +10,32 @@
     // Stockage indisponible (navigation privée) : thème clair par défaut
   }
 
+  const page = location.pathname.split("/").pop() || "index.html";
+  const onLoginPage = page === "login.html";
+  let currentUser = Promise.resolve(null);
+
+  if (!onLoginPage) {
+    // Toutes les pages font leurs appels avec fetch : une réponse 401
+    // (pas connecté ou session expirée) renvoie vers la page de connexion
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+      const response = await nativeFetch(...args);
+      if (response.status === 401) location.replace("login.html");
+      return response;
+    };
+
+    currentUser = fetch("/api/auth/me", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((user) => {
+        // Le CSS masque les actions .admin-only tant que le rôle n'est pas « admin »
+        if (user) root.dataset.role = user.role;
+        return user;
+      })
+      .catch(() => null);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     // Onglet de la page courante
-    const page = location.pathname.split("/").pop() || "index.html";
     document.querySelectorAll("header nav a").forEach((link) => {
       if (link.getAttribute("href") === page) {
         link.setAttribute("aria-current", "page");
@@ -45,5 +68,27 @@
     });
 
     document.querySelector("header").append(toggle);
+
+    // Utilisateur connecté et déconnexion
+    currentUser.then((user) => {
+      if (!user) return;
+
+      const session = document.createElement("div");
+      session.className = "session";
+
+      const name = document.createElement("span");
+      name.textContent = `${user.username} · ${user.role === "admin" ? "Administrateur" : "Opérateur"}`;
+
+      const logout = document.createElement("button");
+      logout.type = "button";
+      logout.textContent = "Déconnexion";
+      logout.addEventListener("click", async () => {
+        await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+        location.replace("login.html");
+      });
+
+      session.append(name, logout);
+      document.querySelector("header").append(session);
+    });
   });
 })();

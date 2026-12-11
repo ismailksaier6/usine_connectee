@@ -151,6 +151,7 @@ async function loadVariables() {
 
       const deleteButton = document.createElement("button");
       deleteButton.type = "button";
+      deleteButton.className = "admin-only";
       deleteButton.textContent = "Supprimer";
       deleteButton.addEventListener("click", () => {
         deleteVariable(variable.id);
