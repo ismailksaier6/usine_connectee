@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS variables (
   data_type ENUM('int16','uint16','int32','uint32','float32') NOT NULL DEFAULT 'uint16',
   word_order ENUM('ABCD','CDAB','BADC','DCBA') NOT NULL DEFAULT 'ABCD',
   unit VARCHAR(24) NULL,
+  -- Équation de conversion (x = valeur brute), ex. « x / 100 » ; NULL = valeur brute
+  formula VARCHAR(100) NULL,
   interval_ms INT UNSIGNED NOT NULL DEFAULT 1000,
   enabled BOOLEAN NOT NULL DEFAULT TRUE,
   keep_history BOOLEAN NOT NULL DEFAULT FALSE,

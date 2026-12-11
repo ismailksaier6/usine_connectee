@@ -20,7 +20,8 @@ const STATEMENTS = [
 
   `ALTER TABLE variables
      ADD COLUMN IF NOT EXISTS keep_history BOOLEAN NOT NULL DEFAULT FALSE AFTER enabled,
-     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER created_at`,
+     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER created_at,
+     ADD COLUMN IF NOT EXISTS formula VARCHAR(100) NULL AFTER unit`,
 
   // Auteur de la création et de la dernière modification ; NULL = inconnu (données d'avant les comptes)
   ...["plcs", "variables"].map(

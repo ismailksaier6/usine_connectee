@@ -85,6 +85,7 @@ function getVariableFormData() {
     data_type: document.getElementById("data-type").value,
     word_order: document.getElementById("word-order").value,
     unit: document.getElementById("variable-unit").value.trim(),
+    formula: document.getElementById("variable-formula").value.trim(),
     interval_ms: Number(document.getElementById("interval-ms").value),
     enabled: document.getElementById("variable-enabled").checked,
     keep_history: document.getElementById("variable-keep-history").checked,
@@ -176,6 +177,7 @@ function editVariable(id) {
   document.getElementById("data-type").value = variable.data_type;
   document.getElementById("word-order").value = variable.word_order;
   document.getElementById("variable-unit").value = variable.unit || "";
+  document.getElementById("variable-formula").value = variable.formula || "";
   document.getElementById("interval-ms").value = variable.interval_ms;
   document.getElementById("variable-enabled").checked =
     Number(variable.enabled) === 1;
@@ -201,6 +203,7 @@ async function toggleVariable(variable) {
       data_type: variable.data_type,
       word_order: variable.word_order,
       unit: variable.unit || "",
+      formula: variable.formula || "",
       interval_ms: variable.interval_ms,
       enabled: Number(variable.enabled) !== 1,
       keep_history: Number(variable.keep_history) === 1,

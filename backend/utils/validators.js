@@ -1,4 +1,5 @@
 const { isIP } = require("node:net");
+const { compileFormula } = require("./formula");
 
 function validatePLC(body) {
   if (!body || typeof body !== "object" || Array.isArray(body))
@@ -34,6 +35,7 @@ function validateVariable(body) {
     interval_ms = 1000,
     enabled = true,
     keep_history = false,
+    formula = null,
   } = body;
 
   if (!Number.isInteger(plc_id) || plc_id < 1) {
@@ -84,6 +86,19 @@ function validateVariable(body) {
     return { ok: false, error: "Option de conservation invalide" };
   }
 
+  // Vide = pas de conversion (valeur brute)
+  if (formula !== null && typeof formula !== "string") {
+    return { ok: false, error: "Équation invalide" };
+  }
+  const cleanFormula = formula && formula.trim() ? formula.trim() : null;
+  if (cleanFormula) {
+    try {
+      compileFormula(cleanFormula);
+    } catch (error) {
+      return { ok: false, error: `Équation invalide : ${error.message}` };
+    }
+  }
+
   return {
     ok: true,
     value: {
@@ -97,6 +112,7 @@ function validateVariable(body) {
       interval_ms,
       enabled,
       keep_history,
+      formula: cleanFormula,
     },
   };
 }

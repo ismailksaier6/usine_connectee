@@ -164,6 +164,18 @@
             </div>
 
             <div class="form-field">
+              <label for="variable-formula">Équation de conversion</label>
+              <input
+                type="text"
+                id="variable-formula"
+                maxlength="100"
+                placeholder="Ex : x / 100 (x = valeur brute)"
+                aria-describedby="variable-formula-help"
+              />
+              <small id="variable-formula-help">Vide = valeur brute. Autorisé : nombres, x, + − × / et parenthèses.</small>
+            </div>
+
+            <div class="form-field">
               <label for="interval-ms">Fréquence (ms)</label>
               <input
                 type="number"
