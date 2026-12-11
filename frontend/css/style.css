@@ -293,6 +293,11 @@ label {
   font-size: 13px;
 }
 
+.form-field small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 input,
 select {
   font: inherit;

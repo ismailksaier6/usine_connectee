@@ -21,7 +21,11 @@ async function variableRequest(endpoint, options = {}) {
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(error.error || `Erreur HTTP ${response.status}`);
+    // data : détails renvoyés par l'API (ex. nombre de mesures d'une variable)
+    throw Object.assign(new Error(error.error || `Erreur HTTP ${response.status}`), {
+      status: response.status,
+      data: error,
+    });
   }
 
   return response.json();
@@ -42,8 +46,8 @@ const variableAPI = {
       body: JSON.stringify(data),
     }),
 
-  delete: (id) =>
-    variableRequest(`/variables/${id}`, {
+  delete: (id, withHistory = false) =>
+    variableRequest(`/variables/${id}${withHistory ? "?withHistory=true" : ""}`, {
       method: "DELETE",
     }),
 };
@@ -80,11 +84,12 @@ function getVariableFormData() {
   return {
     plc_id: Number(variablePLC.value),
     name: document.getElementById("variable-name").value.trim(),
-    register_address: Number(document.getElementById("register-address").value),
+    register_address: parseRegister(document.getElementById("register-address").value)?.address ?? NaN,
     register_type: document.getElementById("register-type").value,
     data_type: document.getElementById("data-type").value,
     word_order: document.getElementById("word-order").value,
     unit: document.getElementById("variable-unit").value.trim(),
+    formula: document.getElementById("variable-formula").value.trim(),
     interval_ms: Number(document.getElementById("interval-ms").value),
     enabled: document.getElementById("variable-enabled").checked,
     keep_history: document.getElementById("variable-keep-history").checked,
@@ -95,6 +100,7 @@ function getVariableFormData() {
 function resetVariableForm() {
   variableForm.reset();
   editingVariableId = null;
+  autoName = "";
   variableSubmit.textContent = "Ajouter la variable";
   variableFormTitle.textContent = "Ajouter une variable";
   variableCancel.hidden = true;
@@ -176,6 +182,7 @@ function editVariable(id) {
   document.getElementById("data-type").value = variable.data_type;
   document.getElementById("word-order").value = variable.word_order;
   document.getElementById("variable-unit").value = variable.unit || "";
+  document.getElementById("variable-formula").value = variable.formula || "";
   document.getElementById("interval-ms").value = variable.interval_ms;
   document.getElementById("variable-enabled").checked =
     Number(variable.enabled) === 1;
@@ -201,6 +208,7 @@ async function toggleVariable(variable) {
       data_type: variable.data_type,
       word_order: variable.word_order,
       unit: variable.unit || "",
+      formula: variable.formula || "",
       interval_ms: variable.interval_ms,
       enabled: Number(variable.enabled) !== 1,
       keep_history: Number(variable.keep_history) === 1,
@@ -222,7 +230,22 @@ async function deleteVariable(id) {
   }
 
   try {
-    await variableAPI.delete(id);
+    try {
+      await variableAPI.delete(id);
+    } catch (error) {
+      const count = error.data?.measurements;
+      if (error.status !== 409 || !count) throw error;
+
+      const name = variables.find((v) => v.id === id)?.name || "Cette variable";
+      const confirmed = confirm(
+        `${name} a ${count.toLocaleString("fr-FR")} mesure${count > 1 ? "s" : ""} enregistrée${count > 1 ? "s" : ""}.\n\n` +
+          "Supprimer aussi tout son historique ? Cette action est définitive.\n" +
+          "(Pour garder l'historique, annulez et utilisez « Désactiver ».)",
+      );
+      if (!confirmed) return;
+
+      await variableAPI.delete(id, true);
+    }
 
     if (editingVariableId === id) {
       resetVariableForm();
@@ -261,6 +284,47 @@ variableForm.addEventListener("submit", async (event) => {
 });
 
 variableCancel.addEventListener("click", resetVariableForm);
+
+// Repère Schneider saisi dans « Adresse du registre » : %MW400 (mot), %MD400 (double mot),
+// %MF400 (réel) ou juste 400. %MD/%MF occupent %MW400 et %MW401, mot de poids faible en premier.
+const REGISTER_KINDS = {
+  MW: { data_type: "int16", word_order: "ABCD" },
+  MD: { data_type: "int32", word_order: "CDAB" },
+  MF: { data_type: "float32", word_order: "CDAB" },
+};
+
+function parseRegister(text) {
+  const match = /^\s*%?\s*(M[WDF])?\s*(\d{1,5})\s*$/i.exec(text);
+  if (!match) return null;
+  const kind = match[1] ? match[1].toUpperCase() : null;
+  return { kind, address: Number(match[2]) };
+}
+
+// En tapant %MW400 : adresse 400, Holding Register, INT16 et nom « MW400 »
+// (le nom seulement s'il est vide ou encore celui proposé, jamais en modification)
+const variableName = document.getElementById("variable-name");
+let autoName = "";
+
+document.getElementById("register-address").addEventListener("input", (event) => {
+  const parsed = parseRegister(event.target.value);
+  if (!parsed?.kind) return;
+
+  const { data_type, word_order } = REGISTER_KINDS[parsed.kind];
+  document.getElementById("register-type").value = "holding";
+  document.getElementById("data-type").value = data_type;
+  document.getElementById("word-order").value = word_order;
+
+  if (editingVariableId === null && variableName.value === autoName) {
+    autoName = `${parsed.kind}${parsed.address}`;
+    variableName.value = autoName;
+  }
+});
+
+// L'adresse enregistrée est le nombre seul : « %MW400 » devient « 400 » en quittant le champ
+document.getElementById("register-address").addEventListener("change", (event) => {
+  const parsed = parseRegister(event.target.value);
+  if (parsed) event.target.value = parsed.address;
+});
 
 // Initialisation de la page
 async function initializeVariables() {

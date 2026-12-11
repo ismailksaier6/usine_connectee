@@ -116,10 +116,9 @@
             <div class="form-field">
               <label for="register-address">Adresse du registre</label>
               <input
-                type="number"
+                type="text"
                 id="register-address"
-                min="0"
-                max="65535"
+                placeholder="Ex : %MW400, %MD400, %MF400 ou 400"
                 required
               />
             </div>
@@ -136,7 +135,7 @@
               <label for="data-type">Type de données</label>
               <select id="data-type">
                 <option value="uint16">UINT16</option>
-                <option value="int16">INT16</option>
+                <option value="int16" selected>INT16</option>
                 <option value="uint32">UINT32</option>
                 <option value="int32">INT32</option>
                 <option value="float32">FLOAT32</option>
@@ -161,6 +160,18 @@
                 maxlength="24"
                 placeholder="Ex : °C, bar, rpm"
               />
+            </div>
+
+            <div class="form-field">
+              <label for="variable-formula">Équation de conversion</label>
+              <input
+                type="text"
+                id="variable-formula"
+                maxlength="100"
+                placeholder="Ex : x / 100 (x = valeur brute)"
+                aria-describedby="variable-formula-help"
+              />
+              <small id="variable-formula-help">Vide = valeur brute. Autorisé : nombres, x, + − × / et parenthèses.</small>
             </div>
 
             <div class="form-field">
