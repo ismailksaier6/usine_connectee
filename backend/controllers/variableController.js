@@ -153,6 +153,9 @@ async function updateVariable(req, res, next) {
   }
 }
 
+// DELETE /api/variables/:id[?withHistory=true]
+// Sans withHistory : refusée (409) si la variable a des mesures, avec leur nombre
+// pour que l'interface demande confirmation ; avec : supprime mesures et variable ensemble
 async function deleteVariable(req, res, next) {
   const id = Number(req.params.id);
 
@@ -162,27 +165,50 @@ async function deleteVariable(req, res, next) {
     });
   }
 
-  try {
-    const result = await pool.query("DELETE FROM variables WHERE id = ?", [id]);
+  const withHistory = req.query.withHistory === "true";
+  let conn;
 
-    if (result.affectedRows === 0) {
+  try {
+    conn = await pool.getConnection();
+    await conn.beginTransaction();
+
+    // Verrou sur la variable : la boucle de lecture ne peut plus y ajouter de mesure
+    // entre la suppression de l'historique et celle de la variable
+    const found = await conn.query("SELECT id FROM variables WHERE id = ? FOR UPDATE", [id]);
+    if (found.length === 0) {
+      await conn.rollback();
       return res.status(404).json({
         error: "Variable introuvable",
       });
     }
 
-    res.json({
-      message: "Variable supprimée avec succès",
-    });
-  } catch (error) {
-    if (error.code === "ER_ROW_IS_REFERENCED_2" || error.errno === 1451) {
+    const [{ count }] = await conn.query(
+      "SELECT COUNT(*) AS count FROM measurements WHERE variable_id = ?",
+      [id],
+    );
+    const measurements = Number(count);
+
+    if (measurements > 0 && !withHistory) {
+      await conn.rollback();
       return res.status(409).json({
-        error:
-          "Suppression impossible : cette variable possède des mesures historiques",
+        error: `Cette variable possède ${measurements} mesure${measurements > 1 ? "s" : ""} enregistrée${measurements > 1 ? "s" : ""}`,
+        measurements,
       });
     }
 
+    await conn.query("DELETE FROM measurements WHERE variable_id = ?", [id]);
+    await conn.query("DELETE FROM variables WHERE id = ?", [id]);
+    await conn.commit();
+
+    res.json({
+      message: "Variable supprimée avec succès",
+      measurements_deleted: measurements,
+    });
+  } catch (error) {
+    if (conn) await conn.rollback().catch(() => {});
     next(error);
+  } finally {
+    if (conn) conn.release();
   }
 }
 

@@ -21,7 +21,11 @@ async function variableRequest(endpoint, options = {}) {
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(error.error || `Erreur HTTP ${response.status}`);
+    // data : détails renvoyés par l'API (ex. nombre de mesures d'une variable)
+    throw Object.assign(new Error(error.error || `Erreur HTTP ${response.status}`), {
+      status: response.status,
+      data: error,
+    });
   }
 
   return response.json();
@@ -42,8 +46,8 @@ const variableAPI = {
       body: JSON.stringify(data),
     }),
 
-  delete: (id) =>
-    variableRequest(`/variables/${id}`, {
+  delete: (id, withHistory = false) =>
+    variableRequest(`/variables/${id}${withHistory ? "?withHistory=true" : ""}`, {
       method: "DELETE",
     }),
 };
@@ -226,7 +230,22 @@ async function deleteVariable(id) {
   }
 
   try {
-    await variableAPI.delete(id);
+    try {
+      await variableAPI.delete(id);
+    } catch (error) {
+      const count = error.data?.measurements;
+      if (error.status !== 409 || !count) throw error;
+
+      const name = variables.find((v) => v.id === id)?.name || "Cette variable";
+      const confirmed = confirm(
+        `${name} a ${count.toLocaleString("fr-FR")} mesure${count > 1 ? "s" : ""} enregistrée${count > 1 ? "s" : ""}.\n\n` +
+          "Supprimer aussi tout son historique ? Cette action est définitive.\n" +
+          "(Pour garder l'historique, annulez et utilisez « Désactiver ».)",
+      );
+      if (!confirmed) return;
+
+      await variableAPI.delete(id, true);
+    }
 
     if (editingVariableId === id) {
       resetVariableForm();
