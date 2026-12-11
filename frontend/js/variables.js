@@ -80,7 +80,7 @@ function getVariableFormData() {
   return {
     plc_id: Number(variablePLC.value),
     name: document.getElementById("variable-name").value.trim(),
-    register_address: Number(document.getElementById("register-address").value),
+    register_address: parseRegister(document.getElementById("register-address").value)?.address ?? NaN,
     register_type: document.getElementById("register-type").value,
     data_type: document.getElementById("data-type").value,
     word_order: document.getElementById("word-order").value,
@@ -266,15 +266,45 @@ variableForm.addEventListener("submit", async (event) => {
 
 variableCancel.addEventListener("click", resetVariableForm);
 
-// Nouvelle variable : l'adresse propose le nom (401 → « MW401 »),
-// tant que le nom est vide ou encore celui proposé (jamais en modification)
+// Repère Schneider saisi dans « Adresse du registre » : %MW400 (mot), %MD400 (double mot),
+// %MF400 (réel) ou juste 400. %MD/%MF occupent %MW400 et %MW401, mot de poids faible en premier.
+const REGISTER_KINDS = {
+  MW: { data_type: "int16", word_order: "ABCD" },
+  MD: { data_type: "int32", word_order: "CDAB" },
+  MF: { data_type: "float32", word_order: "CDAB" },
+};
+
+function parseRegister(text) {
+  const match = /^\s*%?\s*(M[WDF])?\s*(\d{1,5})\s*$/i.exec(text);
+  if (!match) return null;
+  const kind = match[1] ? match[1].toUpperCase() : null;
+  return { kind, address: Number(match[2]) };
+}
+
+// En tapant %MW400 : adresse 400, Holding Register, INT16 et nom « MW400 »
+// (le nom seulement s'il est vide ou encore celui proposé, jamais en modification)
 const variableName = document.getElementById("variable-name");
 let autoName = "";
 
 document.getElementById("register-address").addEventListener("input", (event) => {
-  if (editingVariableId !== null || variableName.value !== autoName) return;
-  autoName = event.target.value === "" ? "" : `MW${event.target.value}`;
-  variableName.value = autoName;
+  const parsed = parseRegister(event.target.value);
+  if (!parsed?.kind) return;
+
+  const { data_type, word_order } = REGISTER_KINDS[parsed.kind];
+  document.getElementById("register-type").value = "holding";
+  document.getElementById("data-type").value = data_type;
+  document.getElementById("word-order").value = word_order;
+
+  if (editingVariableId === null && variableName.value === autoName) {
+    autoName = `${parsed.kind}${parsed.address}`;
+    variableName.value = autoName;
+  }
+});
+
+// L'adresse enregistrée est le nombre seul : « %MW400 » devient « 400 » en quittant le champ
+document.getElementById("register-address").addEventListener("change", (event) => {
+  const parsed = parseRegister(event.target.value);
+  if (parsed) event.target.value = parsed.address;
 });
 
 // Initialisation de la page
