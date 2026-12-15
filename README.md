@@ -105,6 +105,7 @@ usine_connectee/
 │   ├── services/          Modbus, acquisition, mesures, alarmes, CSV
 │   ├── utils/             Validation des données reçues, équations
 │   └── Dockerfile
+├── installation/          Scripts d’installation et de démarrage pour Windows
 ├── simulator/             Automate Modbus TCP simulé (tests sans matériel)
 ├── database/schema.sql    Tables de la base (plcs, variables, measurements, alarms…)
 ├── docs/                  architecture.md, api.md
@@ -114,6 +115,21 @@ usine_connectee/
 ```
 
 ## Installation et lancement
+
+### Installation automatique (nouveau PC Windows)
+
+Deux fichiers du dossier `installation/` suffisent, à copier sur le nouveau PC (clé USB par exemple) :
+
+1. **`1-installer-outils.bat`** installe WSL 2, Git et Docker Desktop. **Redémarrer** ensuite le PC.
+2. **`2-demarrer-serveur.bat`** télécharge le projet dans `C:\Users\<nom>\usine_connectee`, crée `.env` avec des mots de passe
+   aléatoires, démarre les conteneurs et demande le mot de passe du compte `admin`.
+
+- Le dépôt est privé : se connecter à GitHub avec un compte autorisé quand la fenêtre s’ouvre.
+- Au premier lancement de Docker Desktop, accepter ses conditions d’utilisation.
+- Relancer le deuxième fichier après un redémarrage du PC, ou pour mettre à jour le projet : les données sont conservées.
+- La base est vide sur un nouveau PC : automates, variables et comptes ne sont pas copiés depuis l’ancien.
+
+Les étapes ci-dessous font la même chose à la main.
 
 ### Prérequis
 
