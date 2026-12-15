@@ -11,34 +11,77 @@
     <script src="js/layout.js"></script>
   </head>
 
-  <body>
+  <body class="login-page">
     <header>
       <h1>SI de l'Usine Connectée</h1>
     </header>
 
     <main>
-      <section class="panel login-panel">
-        <h2 class="panel-title">Connexion</h2>
+      <div class="login-shell">
+        <section class="login-intro" aria-label="Présentation">
+          <span class="login-tag">Supervision industrielle</span>
+          <h2>Suivez votre production en temps réel</h2>
+          <p>
+            Accédez au système d'information de l'usine : valeurs des automates, historique des
+            mesures et gestion des alarmes.
+          </p>
 
-        <div class="panel-body">
-          <form id="login-form" class="login-form">
-            <div class="form-field">
-              <label for="username">Identifiant</label>
-              <input type="text" id="username" autocomplete="username" required autofocus />
-            </div>
+          <ul class="login-features">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>
+              Tableau de bord et historique des mesures
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="12" rx="1" /><path d="M7 7V4h10v3M7 13h2M12 13h5" /></svg>
+              Configuration des automates et des variables
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" /><path d="M12 10v4M12 17h.01" /></svg>
+              Alarmes et acquittement
+            </li>
+          </ul>
+        </section>
 
-            <div class="form-field">
-              <label for="password">Mot de passe</label>
-              <input type="password" id="password" autocomplete="current-password" required />
-            </div>
+        <section class="panel login-panel">
+          <h2 class="panel-title">Connexion</h2>
 
-            <button type="submit">Se connecter</button>
-          </form>
+          <div class="panel-body">
+            <p class="login-sub">Identifiez-vous pour accéder à votre espace.</p>
 
-          <p id="login-message" role="status"></p>
-        </div>
-      </section>
+            <form id="login-form" class="login-form" novalidate>
+              <div class="form-field">
+                <label for="username">Identifiant</label>
+                <div class="input-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
+                  <input type="text" id="username" autocomplete="username" required autofocus aria-describedby="username-error" />
+                </div>
+                <small class="field-error" id="username-error" hidden>Veuillez saisir votre identifiant.</small>
+              </div>
+
+              <div class="form-field">
+                <label for="password">Mot de passe</label>
+                <div class="input-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="1" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                  <input type="password" id="password" autocomplete="current-password" required aria-describedby="password-error" />
+                  <button type="button" class="password-toggle" id="password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                  </button>
+                </div>
+                <small class="field-error" id="password-error" hidden>Veuillez saisir votre mot de passe.</small>
+              </div>
+
+              <button type="submit"><span class="spinner" aria-hidden="true"></span><span class="label">Se connecter</span></button>
+            </form>
+
+            <p id="login-message" role="status"></p>
+
+            <p class="login-help">Besoin d'un accès ? Contactez votre administrateur.</p>
+          </div>
+        </section>
+      </div>
     </main>
+
+    <footer class="login-footer">Accès réservé au personnel autorisé</footer>
 
     <script src="js/login.js"></script>
   </body>
