@@ -51,7 +51,7 @@ curl -c cookies.txt -H "Content-Type: application/json" -d '{"username":"admin",
 curl -b cookies.txt http://localhost:8081/api/variables
 ```
 
-Les comptes se créent avec `backend/scripts/create-user.js` (voir le README), pas par l’API.
+Le premier administrateur se crée avec `backend/scripts/create-user.js` (voir le README), les autres comptes avec `/users`.
 
 ---
 
