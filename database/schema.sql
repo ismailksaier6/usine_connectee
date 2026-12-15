@@ -67,3 +67,20 @@ CREATE TABLE IF NOT EXISTS measurements (
   CONSTRAINT fk_measurement_variable FOREIGN KEY (variable_id) REFERENCES variables(id) ON DELETE RESTRICT,
   INDEX idx_measurement_variable_time (variable_id, recorded_at)
 ) ENGINE=InnoDB;
+
+-- Journal des alarmes : valeur convertie hors des seuils min / max d'une variable
+CREATE TABLE IF NOT EXISTS alarms (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  variable_id INT UNSIGNED NOT NULL,
+  kind ENUM('min','max') NOT NULL,
+  limit_value DOUBLE NOT NULL,
+  started_at DATETIME(3) NOT NULL,
+  ended_at DATETIME(3) NULL,
+  worst_value DOUBLE NOT NULL,
+  acknowledged_at DATETIME(3) NULL,
+  acknowledged_by INT UNSIGNED NULL,
+  CONSTRAINT fk_alarm_variable FOREIGN KEY (variable_id) REFERENCES variables(id) ON DELETE CASCADE,
+  CONSTRAINT fk_alarm_ack_user FOREIGN KEY (acknowledged_by) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_alarm_open (ended_at, acknowledged_at),
+  INDEX idx_alarm_variable_time (variable_id, started_at)
+) ENGINE=InnoDB;

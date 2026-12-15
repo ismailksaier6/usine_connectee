@@ -9,9 +9,11 @@ const modbusRoutes = require('./routes/modbusRoutes');
 const variableRoutes = require('./routes/variableRoutes');
 const measurementRoutes = require('./routes/measurementRoutes');
 const authRoutes = require('./routes/authRoutes');
+const alarmRoutes = require('./routes/alarmRoutes');
 const { requireAuth } = require('./middleware/auth');
 const { startMonitoring } = require('./services/monitoringService');
 const { startRetention } = require('./services/retentionService');
+const { loadOpenAlarms } = require('./services/alarmService');
 
 const app = express();
 
@@ -49,6 +51,7 @@ app.use('/api/plcs', plcRoutes);
 app.use('/api/variables', variableRoutes);
 app.use('/api/modbus', modbusRoutes);
 app.use('/api/measurements', measurementRoutes);
+app.use('/api/alarms', alarmRoutes);
 
 
 // Route inconnue
@@ -79,6 +82,7 @@ app.listen(
   () => {
     console.log(`Backend listening on ${port}`);
     migrate()
+      .then(loadOpenAlarms)
       .then(() => {
         startMonitoring();
         startRetention();

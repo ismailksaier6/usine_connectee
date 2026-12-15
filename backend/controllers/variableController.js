@@ -189,20 +189,24 @@ async function deleteVariable(req, res, next) {
       });
     }
 
-    const [{ count }] = await conn.query(
-      "SELECT COUNT(*) AS count FROM measurements WHERE variable_id = ?",
-      [id],
+    const [counts] = await conn.query(
+      `SELECT (SELECT COUNT(*) FROM measurements WHERE variable_id = ?) AS measurements,
+              (SELECT COUNT(*) FROM alarms WHERE variable_id = ?) AS alarms`,
+      [id, id],
     );
-    const measurements = Number(count);
+    const measurements = Number(counts.measurements);
+    const alarms = Number(counts.alarms);
 
-    if (measurements > 0 && !withHistory) {
+    if (measurements + alarms > 0 && !withHistory) {
       await conn.rollback();
       return res.status(409).json({
-        error: `Cette variable possède ${measurements} mesure${measurements > 1 ? "s" : ""} enregistrée${measurements > 1 ? "s" : ""}`,
+        error: `Cette variable possède un historique (mesures : ${measurements}, alarmes : ${alarms})`,
         measurements,
+        alarms,
       });
     }
 
+    // Les alarmes partent avec la variable (ON DELETE CASCADE)
     await conn.query("DELETE FROM measurements WHERE variable_id = ?", [id]);
     await conn.query("DELETE FROM variables WHERE id = ?", [id]);
     await conn.commit();

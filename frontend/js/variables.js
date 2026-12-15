@@ -258,12 +258,13 @@ async function deleteVariable(id) {
     try {
       await variableAPI.delete(id);
     } catch (error) {
-      const count = error.data?.measurements;
-      if (error.status !== 409 || !count) throw error;
+      if (error.status !== 409 || !error.data) throw error;
+      const { measurements = 0, alarms = 0 } = error.data;
 
       const name = variables.find((v) => v.id === id)?.name || "Cette variable";
       const confirmed = confirm(
-        `${name} a ${count.toLocaleString("fr-FR")} mesure${count > 1 ? "s" : ""} enregistrée${count > 1 ? "s" : ""}.\n\n` +
+        `${name} a un historique : mesures : ${measurements.toLocaleString("fr-FR")}, ` +
+          `alarmes : ${alarms.toLocaleString("fr-FR")}.\n\n` +
           "Supprimer aussi tout son historique ? Cette action est définitive.\n" +
           "(Pour garder l'historique, annulez et utilisez « Désactiver ».)",
       );
