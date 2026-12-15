@@ -106,7 +106,7 @@ aux bases existantes, à chaque démarrage du backend. Toute modification des ta
 | `history.html` | `history.js` | Courbe, statistiques et mesures d’une période, export CSV |
 | `alarms.html` | `alarms.js` | Journal des alarmes, acquittement |
 
-`api.js` centralise les appels `fetch` vers `/api`. `layout.js`, chargé par toutes les pages, gère le thème,
+`api.js` centralise les appels `fetch` vers `/api`. `layout.js`, chargé par toutes les pages, gère le thème et les couleurs adaptées,
 l’utilisateur connecté et le nombre d’alarmes du menu.
 
 ## Choix techniques

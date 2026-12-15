@@ -44,6 +44,7 @@ Projet réalisé dans le cadre du hackathon « SI de l’Usine Connectée » (PA
 | Seuils et alarmes | Seuil min et / ou max par variable, dans l’unité affichée. En cas de dépassement : carte rouge sur le tableau de bord, pastille dans le menu et ligne dans le journal **Alarmes**, à acquitter. Seuils tracés en pointillés sur les graphiques |
 | Historique | Courbe (moyenne et plage min – max), statistiques (min, moyenne, max, écart-type, amplitude) et tableau paginé des mesures avec leur écart à la moyenne, par variable et par période, avec raccourcis 1 h / 8 h / 24 h / 7 jours |
 | Export CSV | Téléchargement des mesures d’une période, prêt pour Excel |
+| Accessibilité | Mode sombre, couleurs adaptées au daltonisme et voyants reconnaissables à leur forme |
 | Déploiement | Tout l’applicatif démarre avec une seule commande Docker Compose |
 
 ## Architecture
@@ -261,6 +262,26 @@ Si l’automate ne répond plus ou si la variable est désactivée, une alarme e
 
 Pour essayer avec le [simulateur](#tester-avec-le-simulateur-modbus) : une variable sur le registre 100 (valeur 25)
 avec un seuil max de `20` déclenche une alarme ; passer le seuil à `30` la termine après une dizaine de secondes.
+
+### Accessibilité
+
+Les états ne reposent jamais sur la couleur seule : chaque voyant a une forme, en plus de son texte.
+
+| Voyant | État |
+|---|---|
+| Rond plein | Données récentes, variable connectée |
+| Triangle | Données anciennes, en attente, alarme terminée à acquitter |
+| Carré | Défaut de lecture, variable déconnectée, alarme |
+| Anneau | Aucune lecture réelle (démonstration, en attente de données, non lue) |
+
+Deux interrupteurs dans l’en-tête, combinables et mémorisés dans le navigateur :
+
+- **Mode sombre** ;
+- **Couleurs adaptées** : bleu, jaune et orange à la place du vert, de l’orange et du rouge, que les personnes
+  daltoniennes (rouge-vert) confondent. Les seuils des graphiques suivent aussi.
+
+Pour le démontrer dans Chrome : outils de développement → *Rendering* → *Emulate vision deficiencies* → *Deuteranopia*,
+puis activer **Couleurs adaptées**.
 
 ### Supprimer une variable
 
