@@ -1,110 +1,35 @@
 const ModbusRTU = require("modbus-serial");
 
-/*
- * ==========================
- * Registres simulés
- * ==========================
- */
+// Automate simulé : des valeurs qui varient comme de vrais capteurs.
+// Registres entiers, donc valeurs multipliées par 100 (équation x / 100 dans l'application).
+// Chaque signal oscille de ± amplitude autour de sa moyenne, en « période » secondes.
+const SIGNALS = [
+  { name: "Température (°C)", mean: 22, amplitude: 2, period: 150, noise: 0.1 },
+  { name: "Humidité (%)", mean: 48, amplitude: 4, period: 240, noise: 0.2 },
+  // Dépasse 3,4 bar environ 40 s toutes les 2 minutes : pratique pour montrer une alarme
+  { name: "Pression (bar)", mean: 3.2, amplitude: 0.4, period: 120, noise: 0.01 },
+];
 
-// Holding Registers
-const holdingRegisters = new Array(1000).fill(0);
+const HOLDING_START = 100; // 100, 101, 102
+const INPUT_START = 200; // 200, 201, 202 : mêmes signaux
 
-// Input Registers
-const inputRegisters = new Array(1000).fill(0);
+function readSignal(index) {
+  const signal = SIGNALS[index];
+  if (!signal) return 0;
 
-
-/*
- * ==========================
- * Valeurs Holding Registers
- * ==========================
- */
-
-holdingRegisters[100] = 25;
-holdingRegisters[101] = 50;
-holdingRegisters[102] = 75;
-
-
-/*
- * ==========================
- * Valeurs Input Registers
- * ==========================
- */
-
-inputRegisters[200] = 123;
-inputRegisters[201] = 456;
-inputRegisters[202] = 789;
-
-
-/*
- * ==========================
- * Fonctions Modbus
- * ==========================
- */
+  const wave = signal.amplitude * Math.sin((2 * Math.PI * Date.now()) / 1000 / signal.period);
+  const noise = signal.noise * (2 * Math.random() - 1);
+  return Math.round((signal.mean + wave + noise) * 100);
+}
 
 const vector = {
-
-  // Lecture Holding Register
-  getHoldingRegister(address) {
-    const value = holdingRegisters[address];
-
-    console.log(
-      `Lecture Holding Register ${address} -> ${value}`
-    );
-
-    return value ?? 0;
-  },
-
-
-  // Lecture Input Register
-  getInputRegister(address) {
-    const value = inputRegisters[address];
-
-    console.log(
-      `Lecture Input Register ${address} -> ${value}`
-    );
-
-    return value ?? 0;
-  }
+  getHoldingRegister: (address) => readSignal(address - HOLDING_START),
+  getInputRegister: (address) => readSignal(address - INPUT_START),
 };
 
+new ModbusRTU.ServerTCP(vector, { host: "0.0.0.0", port: 502, unitID: 1 });
 
-/*
- * ==========================
- * Serveur Modbus TCP
- * ==========================
- */
-
-const serverTCP = new ModbusRTU.ServerTCP(
-  vector,
-  {
-    host: "0.0.0.0",
-    port: 502,
-    debug: true,
-    unitID: 1
-  }
-);
-
-
-/*
- * ==========================
- * Informations console
- * ==========================
- */
-
-console.log("Simulateur Modbus TCP démarré");
-console.log("Port : 502");
-console.log("Unit ID : 1");
-
-console.log("----------------------------");
-
-console.log("Holding Registers :");
-console.log("HR100 = 25");
-console.log("HR101 = 50");
-console.log("HR102 = 75");
-
-console.log("----------------------------");
-
-console.log("Input Registers :");
-console.log("IR200 = 123");
-console.log("IR201 = 456");
-console.log("IR202 = 789");
+console.log("Simulateur Modbus TCP démarré (port 502, Unit ID 1)");
+SIGNALS.forEach(({ name }, i) => {
+  console.log(`${name} : holding ${HOLDING_START + i}, input ${INPUT_START + i}`);
+});

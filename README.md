@@ -28,7 +28,7 @@ Projet réalisé dans le cadre du hackathon « SI de l’Usine Connectée » (PA
 |---|---|
 | Automates et variables | Ajout, modification et suppression depuis le navigateur, import CSV, saisie rapide (`%MW400`), équation de conversion (`x / 100`) |
 | Acquisition | Lecture Modbus TCP de chaque variable à sa propre fréquence (≥ 200 ms) ; changements appliqués en moins de 5 s, **sans redémarrer** |
-| Tableau de bord | Une carte et un graphique par variable, en direct ; mode démonstration sans automate |
+| Tableau de bord | Une carte et un graphique par variable, en direct, avec les seuils |
 | Seuils et alarmes | Min / max par variable, journal des alarmes et acquittement |
 | Historique | Courbe, statistiques et tableau par période ; conservation 7 jours, ou illimitée par variable |
 | Export CSV | Mesures d’une plage de dates, prêtes pour Excel |
@@ -198,17 +198,22 @@ L’administrateur gère les comptes dans l’onglet **Utilisateurs** : voir le 
 
 ## Tester avec le simulateur Modbus
 
-Le conteneur `simulator` est un automate Modbus TCP (port 502, Unit ID 1) avec des valeurs fixes :
+Le conteneur `simulator` est un automate Modbus TCP (port 502, Unit ID 1) dont les valeurs varient comme de vrais capteurs :
 
-| Type de registre | Adresse | Valeur |
-|---|---|---|
-| Holding | 100 / 101 / 102 | 25 / 50 / 75 |
-| Input | 200 / 201 / 202 | 123 / 456 / 789 |
+| Signal | Holding | Input | Valeurs (après `x / 100`) |
+|---|---|---|---|
+| Température | 100 | 200 | 20 à 24 °C |
+| Humidité | 101 | 201 | 44 à 52 % |
+| Pression | 102 | 202 | 2,8 à 3,6 bar |
+
+Comme sur un vrai automate, les registres contiennent des entiers : la valeur multipliée par 100.
 
 1. Le simulateur a une IP fixe sur le réseau Docker : **`172.30.0.10`** (définie dans `docker-compose.yml`).
 2. Dans **Configuration**, créer un automate avec l’IP `172.30.0.10`, port `502`, Unit ID `1`.
-3. Ajouter par exemple une variable *Température* (holding, registre 100, °C) et une variable *Pression* (input, registre 200, bar).
-4. Le tableau de bord en mode *Mesures réelles* affiche 25 °C et 123 bar, mis à jour chaque seconde.
+3. Toujours dans **Configuration**, importer `simulator/variables.csv` sur cet automate : il crée les trois variables
+   avec leur équation et leurs seuils.
+4. Le tableau de bord affiche les trois courbes. La pression dépasse son seuil de 3,4 bar environ 40 secondes toutes les
+   2 minutes : une alarme commence, puis se termine seule.
 
 > L’IP ne change pas quand les conteneurs sont recréés. Si `docker compose up` affiche « Pool overlaps »,
 > le sous-réseau `172.30.0.0/24` est déjà utilisé sur ce PC : le changer dans `docker-compose.yml`
