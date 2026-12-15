@@ -1,6 +1,7 @@
 /* ==========================================================
    SI de l'Usine Connectée — style « pupitre de commande »
    Thème clair par défaut, thème sombre via [data-theme="dark"]
+   Couleurs adaptées au daltonisme via [data-colors="adapted"], en clair et en sombre
    ========================================================== */
 
 :root {
@@ -26,6 +27,7 @@
   --stale: #a85f00;
   --fault: #c4312b;
   --demo: #1f5f8b;
+  --badge: #c4312b;
   --chart-line: #1f5f8b;
   --chart-fill: rgba(31, 95, 139, 0.12);
   --chart-grid: #d5dce1;
@@ -64,6 +66,20 @@
   --chart-grid: #2a3845;
 
   color-scheme: dark;
+}
+
+/* Bleu / jaune / orange : restent distincts quand le vert et le rouge se confondent */
+:root[data-colors="adapted"] {
+  --ok: #0067b1;
+  --stale: #875e00;
+  --fault: #8f2d00;
+  --badge: #b84300;
+}
+
+:root[data-theme="dark"][data-colors="adapted"] {
+  --ok: #5aa9ff;
+  --stale: #ffe07a;
+  --fault: #ff7a29;
 }
 
 /* ---------- Base ---------- */
@@ -168,6 +184,7 @@ header nav a[aria-current="page"] {
   color: var(--bar-muted);
   font: inherit;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -176,7 +193,11 @@ header nav a[aria-current="page"] {
   color: var(--bar-ink);
 }
 
-/* Interrupteur : position droite = mode sombre */
+.theme-toggle + .theme-toggle {
+  margin-left: 0;
+}
+
+/* Interrupteur : position droite = activé */
 .theme-toggle::before {
   content: "";
   width: 34px;
@@ -594,12 +615,32 @@ button[type="submit"]:hover {
   font-weight: 600;
   white-space: nowrap;
 }
-.connection::before {
+/* Voyants : la forme indique l'état autant que la couleur.
+   Anneau = pas de lecture réelle, rond = OK, triangle = à surveiller, carré = défaut ou alarme */
+.connection::before,
+.monitor-card h4::after {
   content: "";
-  width: 9px;
-  height: 9px;
+  flex: none;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--dot, var(--state, var(--muted)));
   border-radius: 50%;
-  background: var(--state, var(--muted));
+}
+.connection[data-state="connected"]::before,
+.monitor-card[data-state="ok"] h4::after {
+  background: var(--dot, var(--state));
+}
+.connection[data-state="pending"]::before,
+.monitor-card:is([data-state="stale"], [data-state="alarm-pending"]) h4::after {
+  border-radius: 0;
+  background: var(--dot, var(--state));
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.connection[data-state="disconnected"]::before,
+.monitor-card:is([data-state="fault"], [data-state="alarm"]) h4::after {
+  border-radius: 0;
+  background: var(--dot, var(--state));
 }
 .connection[data-state="connected"] { --state: var(--ok); }
 .connection[data-state="disconnected"] { --state: var(--fault); }
@@ -754,14 +795,11 @@ button[type="submit"]:hover {
   font-weight: 600;
 }
 
+/* Éclairci : la barre de titre est sombre dans les deux thèmes */
 .monitor-card h4::after {
-  content: "";
-  flex: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--state, var(--muted));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state, var(--muted)) 30%, transparent);
+  --dot: color-mix(in srgb, var(--state, var(--muted)) 55%, white);
+  width: 14px;
+  height: 14px;
 }
 
 .monitor-card[data-state="ok"] { --state: var(--ok); }
@@ -791,7 +829,7 @@ button[type="submit"]:hover {
   margin-left: 8px;
   padding: 0 7px;
   border-radius: 10px;
-  background: #c4312b;
+  background: var(--badge);
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
@@ -838,8 +876,8 @@ button[type="submit"]:hover {
 
 /* ---------- Petits écrans ---------- */
 
-/* Le bloc utilisateur élargit la barre : la navigation passe en 2e ligne plus tôt */
-@media (max-width: 1320px) {
+/* Les interrupteurs et le bloc utilisateur élargissent la barre : la navigation passe en 2e ligne plus tôt */
+@media (max-width: 1680px) {
   header {
     flex-wrap: wrap;
     gap: 0 16px;
