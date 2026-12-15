@@ -36,6 +36,7 @@ Projet réalisé dans le cadre du hackathon « SI de l’Usine Connectée » (PA
 | Prise en compte à chaud | Ajout / modification / désactivation d’une variable appliqué en moins de 5 s, **sans redémarrer** le serveur |
 | Historisation | Chaque mesure est enregistrée avec son horodatage (milliseconde) ; conservation 7 jours, ou illimitée si « Conserver tout l’historique » est coché sur la variable |
 | Tableau de bord | Une carte et un graphique Chart.js par variable, valeur actuelle, état de la donnée, mode démonstration ou mesures réelles |
+| Seuils et alarmes | Seuil min et / ou max par variable, dans l’unité affichée. En cas de dépassement : carte rouge sur le tableau de bord, pastille dans le menu et ligne dans le journal **Alarmes**, à acquitter. Seuils tracés en pointillés sur les graphiques |
 | Historique | Courbe (moyenne et plage min – max), statistiques (min, moyenne, max, écart-type, amplitude) et tableau paginé des mesures avec leur écart à la moyenne, par variable et par période, avec raccourcis 1 h / 8 h / 24 h / 7 jours |
 | Export CSV | Téléchargement des mesures d’une période, prêt pour Excel |
 | Déploiement | Tout l’applicatif démarre avec une seule commande Docker Compose |
@@ -82,20 +83,21 @@ usine_connectee/
 │   ├── index.html         Tableau de bord
 │   ├── configuration.html Automates et variables
 │   ├── history.html       Historique et export CSV
+│   ├── alarms.html        Journal des alarmes et acquittement
 │   ├── css/style.css
 │   ├── js/                api.js, layout.js, dashboard.js, configuration.js, variables.js, history.js,
-│   │                      chart.umd.min.js (Chart.js local)
+│   │                      alarms.js, chart.umd.min.js (Chart.js local)
 │   └── nginx.conf         Fichiers statiques + proxy /api → backend
 ├── backend/               API REST + acquisition
 │   ├── server.js          Point d’entrée, démarre l’acquisition
 │   ├── config/            Connexion MariaDB
 │   ├── routes/            Points d’accès de l’API
 │   ├── controllers/       Traitement des requêtes
-│   ├── services/          Modbus, acquisition, mesures, CSV
+│   ├── services/          Modbus, acquisition, mesures, alarmes, CSV
 │   ├── utils/             Validation des données reçues
 │   └── Dockerfile
 ├── simulator/             Automate Modbus TCP simulé (tests sans matériel)
-├── database/schema.sql    Tables plcs, variables, measurements
+├── database/schema.sql    Tables de la base (plcs, variables, measurements, alarms…)
 ├── docs/                  architecture.md, api.md
 ├── .github/workflows/     Tests automatiques (GitHub Actions)
 ├── docker-compose.yml
@@ -164,9 +166,29 @@ docker compose down               # arrêter (les données sont conservées)
 3. **Tableau de bord** → choisir *Mesures réelles* dans « Source des données ».
    Le mode *Démonstration* affiche des valeurs simulées sans automate.
 4. **Historique** → choisir une variable (ou toutes) et une période, puis **Afficher** ou **Exporter en CSV**.
+5. **Alarmes** → voir les alarmes en cours et passées, les filtrer par variable ou par date, et les **Acquitter**.
 
-Une variable qui possède déjà des mesures ne peut pas être supprimée (pour ne pas perdre l’historique) :
-il faut la **désactiver**.
+### Seuils et alarmes
+
+1. Dans **Configuration**, modifier une variable et remplir *Seuil min* et / ou *Seuil max*
+   (vide = pas de seuil). La valeur comparée est celle affichée, **après** l’équation de conversion :
+   avec `x / 100`, écrire `80` pour 80 °C, pas `8000`.
+2. Une alarme commence dès que la valeur dépasse un seuil. Une valeur exactement égale au seuil n’est pas une alarme.
+3. Elle se termine quand la valeur est restée **10 secondes** de suite dans la plage, ce qui évite une alarme
+   à chaque oscillation autour du seuil.
+4. **Acquitter** (administrateur ou opérateur) enregistre qui a vu l’alarme et quand. Cela ne l’arrête pas :
+   une alarme acquittée reste « En cours » tant que la valeur est hors plage.
+
+Les alarmes sont détectées par le serveur, même si aucune page n’est ouverte. Le mode *Démonstration* n’en crée pas.
+Si l’automate ne répond plus ou si la variable est désactivée, une alarme en cours le reste jusqu’aux lectures suivantes.
+
+Pour essayer avec le [simulateur](#tester-avec-le-simulateur-modbus) : une variable sur le registre 100 (valeur 25)
+avec un seuil max de `20` déclenche une alarme ; passer le seuil à `30` la termine après une dizaine de secondes.
+
+### Supprimer une variable
+
+Seul un administrateur peut supprimer une variable. Si elle a des mesures ou des alarmes, l’application demande
+une confirmation, car elles sont supprimées **définitivement** avec elle. Pour les garder, la **désactiver**.
 
 ## Tester avec le simulateur Modbus
 
@@ -241,6 +263,9 @@ Toutes les routes sont préfixées par `/api`. Documentation complète : [docs/a
 | GET | `/measurements` | Mesures d’une période |
 | GET | `/measurements/summary` | Courbe et statistiques d’une période |
 | GET | `/measurements/export` | Export CSV d’une période |
+| GET | `/alarms` | Journal des alarmes |
+| GET | `/alarms/summary` | Nombre d’alarmes en cours et à acquitter |
+| POST | `/alarms/:id/acknowledge` | Acquitter une alarme |
 
 ## Tests
 
@@ -254,6 +279,7 @@ npm test
 
 - le décodage Modbus (int16, uint16, int32, uint32, float32 dans les ordres ABCD, CDAB, BADC, DCBA) ;
 - la validation des variables ;
+- le déclenchement et la fin des alarmes ;
 - le générateur CSV (en-tête, échappement des `;` et `"`, protection contre les formules Excel).
 
 Les tests sont aussi lancés automatiquement par GitHub Actions (`.github/workflows/test.yml`) à chaque push
