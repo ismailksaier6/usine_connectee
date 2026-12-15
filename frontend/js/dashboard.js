@@ -197,7 +197,7 @@ function statusState(text) {
 }
 
 // Afficher les données d'une carte
-function updateCard(variable, points, statusText, latest = null) {
+function updateCard(variable, points, statusText, latest = null, state = statusState(statusText)) {
   const card = charts.get(String(variable.id));
   if (!card) return;
 
@@ -215,7 +215,7 @@ function updateCard(variable, points, statusText, latest = null) {
   }
 
   card.status.textContent = statusText;
-  card.card.dataset.state = statusState(statusText);
+  card.card.dataset.state = state;
 }
 
 // Reconstruire uniquement les cartes visibles
@@ -326,6 +326,23 @@ function getMeasurementStatus(measurement, variable) {
   return "Données récentes";
 }
 
+// Compléter l'état d'une carte avec l'alarme de la variable (en cours, ou finie mais pas acquittée)
+function withAlarm(status, alarm, value, unit) {
+  if (!alarm) return [status];
+  if (alarm.ended_at) return [`${status} · alarme à acquitter`, "alarm-pending"];
+  if (value === null || !status.startsWith("Données récentes")) return [`${status} · alarme en cours`, "alarm"];
+
+  const format = (n) => `${n.toLocaleString("fr-FR")}${unit ? ` ${unit}` : ""}`;
+  const outside = alarm.kind === "max" ? value > alarm.limit_value : value < alarm.limit_value;
+  const label = !outside ? "Retour dans la plage" : alarm.kind === "max" ? "Au-dessus du max" : "Sous le min";
+  return [`${label} : ${format(value)} (${alarm.kind} ${format(alarm.limit_value)})`, "alarm"];
+}
+
+document.addEventListener("alarmsummary", (event) => {
+  document.getElementById("alarm-count").textContent = event.detail.active;
+  document.getElementById("alarm-card").dataset.active = event.detail.active > 0;
+});
+
 // Afficher les mesures réelles
 async function refreshReal(version) {
   const visible = visibleVariables();
@@ -333,8 +350,9 @@ async function refreshReal(version) {
   if (visible.length === 0) return;
 
   // Dernières valeurs et historiques sont indépendants
-  const [latestResult, ...historyResults] = await Promise.allSettled([
+  const [latestResult, alarmsResult, ...historyResults] = await Promise.allSettled([
     fetchData("/measurements/latest"),
+    fetchData("/alarms?state=open"),
     ...visible.map((variable) =>
       fetchData(
         `/measurements/history?variableId=${encodeURIComponent(variable.id)}&limit=${MAX_POINTS}`,
@@ -351,6 +369,8 @@ async function refreshReal(version) {
     latestResult.status === "fulfilled" && Array.isArray(latestResult.value)
       ? latestResult.value
       : null;
+
+  const alarms = alarmsResult.status === "fulfilled" ? alarmsResult.value : null;
 
   visible.forEach((variable, index) => {
     const id = String(variable.id);
@@ -383,7 +403,15 @@ async function refreshReal(version) {
     }
 
     // Une erreur d'historique ne supprime pas la dernière valeur
-    updateCard(variable, points, status, latestValue);
+    if (!alarms) {
+      updateCard(variable, points, `${status} — alarmes indisponibles`, latestValue);
+      return;
+    }
+
+    const own = alarms.filter((a) => String(a.variable_id) === id);
+    const alarm = own.find((a) => !a.ended_at) || own[0];
+    const [text, state] = withAlarm(status, alarm, latestValue, variable.unit);
+    updateCard(variable, points, text, latestValue, state);
   });
 }
 

@@ -34,7 +34,30 @@
       .catch(() => null);
   }
 
+  // Nombre d'alarmes : pastille « à acquitter » du menu, et compteur du tableau de bord (évènement)
+  const ALARM_REFRESH_MS = 5000;
+
+  window.refreshAlarmBadge = async () => {
+    try {
+      const response = await fetch("/api/alarms/summary", { cache: "no-store" });
+      if (!response.ok) return;
+      const summary = await response.json();
+      const badge = document.querySelector(".alarm-badge");
+      badge.textContent = summary.unacknowledged;
+      badge.title = `${summary.unacknowledged} alarme(s) à acquitter`;
+      badge.hidden = summary.unacknowledged === 0;
+      document.dispatchEvent(new CustomEvent("alarmsummary", { detail: summary }));
+    } catch {
+      // Réseau coupé : la pastille garde sa dernière valeur jusqu'au prochain essai
+    }
+  };
+
   document.addEventListener("DOMContentLoaded", () => {
+    if (!onLoginPage) {
+      window.refreshAlarmBadge();
+      setInterval(window.refreshAlarmBadge, ALARM_REFRESH_MS);
+    }
+
     // Onglet de la page courante
     document.querySelectorAll("header nav a").forEach((link) => {
       if (link.getAttribute("href") === page) {
