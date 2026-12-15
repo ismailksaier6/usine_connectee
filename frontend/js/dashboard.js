@@ -1,8 +1,6 @@
 const plcCount = document.getElementById("plc-count");
 const variableCount = document.getElementById("variable-count");
 const activeCount = document.getElementById("active-count");
-const modeSelect = document.getElementById("dashboard-mode");
-const modeLabel = document.getElementById("data-mode");
 const monitoringCount = document.getElementById("monitoring-count");
 const variablesGrid = document.getElementById("variables-grid");
 const variableFilters = document.getElementById("variable-filters");
@@ -12,11 +10,9 @@ const REFRESH_INTERVAL = 1000;
 const MAX_POINTS = 20;
 
 let variables = [];
-let currentMode = "demo";
 let selectedIds = new Set();
 
 const charts = new Map();
-const demoHistory = new Map();
 
 let refreshVersion = 0;
 let refreshing = false;
@@ -202,7 +198,6 @@ document.addEventListener("themechange", () => {
 // Texte d'état -> voyant de la carte
 function statusState(text) {
   if (text.startsWith("Données récentes")) return "ok";
-  if (text.startsWith("Simulation")) return "demo";
   if (text.startsWith("Données anciennes")) return "stale";
   if (text === "En attente") return "idle";
   return "fault";
@@ -237,7 +232,6 @@ function updateCard(variable, points, statusText, latest = null, state = statusS
 function buildCards() {
   charts.forEach((item) => item.chart.destroy());
   charts.clear();
-  demoHistory.clear();
   variablesGrid.replaceChildren();
 
   const visible = visibleVariables();
@@ -276,29 +270,6 @@ async function loadConfiguration() {
 
   buildVariableFilters();
   buildCards();
-}
-
-// Mode démonstration
-function refreshDemo() {
-  visibleVariables().forEach((variable) => {
-    const id = String(variable.id);
-    const history = demoHistory.get(id) || [];
-
-    const value = Number((20 + Math.random() * 15).toFixed(2));
-
-    history.push({
-      time: new Date().toLocaleTimeString("fr-FR"),
-      value,
-    });
-
-    if (history.length > MAX_POINTS) {
-      history.shift();
-    }
-
-    demoHistory.set(id, history);
-
-    updateCard(variable, history, "Simulation — aucune lecture PLC", value);
-  });
 }
 
 // Convertir l'historique API en points
@@ -362,8 +333,8 @@ document.addEventListener("alarmsummary", (event) => {
   document.getElementById("alarm-card").dataset.active = event.detail.active > 0;
 });
 
-// Afficher les mesures réelles
-async function refreshReal(version) {
+// Afficher les dernières mesures
+async function refreshMeasurements(version) {
   const visible = visibleVariables();
 
   if (visible.length === 0) return;
@@ -380,7 +351,7 @@ async function refreshReal(version) {
   ]);
 
   // Ignorer les réponses devenues obsolètes
-  if (version !== refreshVersion || currentMode !== "real") {
+  if (version !== refreshVersion) {
     return;
   }
 
@@ -439,16 +410,11 @@ async function refreshDashboard() {
   if (refreshing) return;
 
   const version = ++refreshVersion;
-  const mode = currentMode;
 
   refreshing = true;
 
   try {
-    if (mode === "demo") {
-      refreshDemo();
-    } else {
-      await refreshReal(version);
-    }
+    await refreshMeasurements(version);
 
     if (version === refreshVersion) {
       showMessage("");
@@ -461,18 +427,6 @@ async function refreshDashboard() {
     refreshing = false;
   }
 }
-
-// Changement de mode
-modeSelect.addEventListener("change", () => {
-  currentMode = modeSelect.value;
-  refreshVersion++;
-
-  modeLabel.textContent =
-    currentMode === "demo" ? "Mode démonstration" : "Mode réel";
-
-  buildCards();
-  refreshDashboard();
-});
 
 // Tout sélectionner
 document.getElementById("select-all").addEventListener("click", () => {

@@ -17,8 +17,8 @@ Installation et accès réseau : voir le [README](../README.md).
 2. **Configuration** → ajouter une ou plusieurs variables : automate, nom, adresse de registre,
    type de registre, type de donnée, unité, fréquence (ms). Une variable active est lue automatiquement.
    Pour en ajouter beaucoup, voir [Importer des variables](#importer-des-variables-csv).
-3. **Tableau de bord** → choisir *Mesures réelles* dans « Source des données ».
-   Le mode *Démonstration* affiche des valeurs simulées sans automate.
+3. **Tableau de bord** → suivre les valeurs en direct. Sans automate, utiliser le
+   [simulateur](../README.md#tester-avec-le-simulateur-modbus).
 4. **Historique** → choisir une variable (ou toutes) et une période, puis **Afficher** ou **Exporter en CSV**.
 5. **Alarmes** → voir les alarmes en cours et passées, les filtrer par variable ou par date, et les **Acquitter**.
 
@@ -72,11 +72,11 @@ proposé sur la page. La première ligne contient les noms des colonnes, dans n�
 4. **Acquitter** (tous les rôles) enregistre qui a vu l’alarme et quand. Cela ne l’arrête pas :
    une alarme acquittée reste « En cours » tant que la valeur est hors plage.
 
-Les alarmes sont détectées par le serveur, même si aucune page n’est ouverte. Le mode *Démonstration* n’en crée pas.
+Les alarmes sont détectées par le serveur, même si aucune page n’est ouverte.
 Si l’automate ne répond plus ou si la variable est désactivée, une alarme en cours le reste jusqu’aux lectures suivantes.
 
-Pour essayer avec le [simulateur](../README.md#tester-avec-le-simulateur-modbus) : une variable sur le registre 100 (valeur 25)
-avec un seuil max de `20` déclenche une alarme ; passer le seuil à `30` la termine après une dizaine de secondes.
+Pour essayer avec le [simulateur](../README.md#tester-avec-le-simulateur-modbus) : importer `simulator/variables.csv`.
+La pression dépasse son seuil max environ toutes les 2 minutes, et l’alarme se termine seule.
 
 ## Accessibilité
 
@@ -87,7 +87,7 @@ Les états ne reposent jamais sur la couleur seule : chaque voyant a une forme, 
 | Rond plein | Données récentes, variable connectée |
 | Triangle | Données anciennes, en attente, alarme terminée à acquitter |
 | Carré | Défaut de lecture, variable déconnectée, alarme |
-| Anneau | Aucune lecture réelle (démonstration, en attente de données, non lue) |
+| Anneau | Pas encore de lecture (en attente de données, variable non lue) |
 
 Deux interrupteurs dans l’en-tête, combinables et mémorisés dans le navigateur :
 

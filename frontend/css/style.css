@@ -26,7 +26,7 @@
   --ok: #2e8540;
   --stale: #a85f00;
   --fault: #c4312b;
-  --demo: #1f5f8b;
+  --info: #1f5f8b;
   --badge: #c4312b;
   --chart-line: #1f5f8b;
   --chart-fill: rgba(31, 95, 139, 0.12);
@@ -60,7 +60,7 @@
   --ok: #3ddc84;
   --stale: #f0a63a;
   --fault: #ff6b5e;
-  --demo: #5fd4f4;
+  --info: #5fd4f4;
   --chart-line: #5fd4f4;
   --chart-fill: rgba(95, 212, 244, 0.12);
   --chart-grid: #2a3845;
@@ -242,8 +242,8 @@ html:not([data-role="admin"]):not([data-role="moderator"]) .editor-only {
   display: none;
   margin: 0 0 16px;
   padding: 10px 14px;
-  border-left: 3px solid var(--demo);
-  background: color-mix(in srgb, var(--demo) 10%, transparent);
+  border-left: 3px solid var(--info);
+  background: color-mix(in srgb, var(--info) 10%, transparent);
 }
 html[data-role="operator"] .readonly-note {
   display: block;
@@ -531,8 +531,7 @@ main {
   padding: 26px 28px 48px;
 }
 
-.page-heading,
-.dashboard-heading {
+.page-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -600,8 +599,7 @@ select {
 }
 
 .form-field input,
-.form-field select,
-.dashboard-controls select {
+.form-field select {
   height: 38px;
   padding: 0 10px;
   border: 1px solid var(--rule);
@@ -871,7 +869,7 @@ button[type="submit"]:hover {
   white-space: nowrap;
 }
 /* Voyants : la forme indique l'état autant que la couleur.
-   Anneau = pas de lecture réelle, rond = OK, triangle = à surveiller, carré = défaut ou alarme */
+   Anneau = pas encore de lecture, rond = OK, triangle = à surveiller, carré = défaut ou alarme */
 .connection::before,
 .monitor-card h4::after {
   content: "";
@@ -902,26 +900,6 @@ button[type="submit"]:hover {
 .connection[data-state="pending"] { --state: var(--stale); }
 
 /* ---------- Tableau de bord ---------- */
-
-.dashboard-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.dashboard-controls label {
-  color: var(--muted);
-}
-
-#data-mode {
-  padding: 4px 10px;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: var(--panel);
-  font-size: 13px;
-  font-weight: 600;
-}
 
 /* Bandeau de compteurs, comme une ligne d'instruments */
 .dashboard-stats {
@@ -1060,7 +1038,6 @@ button[type="submit"]:hover {
 .monitor-card[data-state="ok"] { --state: var(--ok); }
 .monitor-card[data-state="stale"] { --state: var(--stale); }
 .monitor-card[data-state="fault"] { --state: var(--fault); }
-.monitor-card[data-state="demo"] { --state: var(--demo); }
 .monitor-card[data-state="alarm-pending"] { --state: var(--stale); }
 .monitor-card[data-state="alarm"] {
   --state: var(--fault);

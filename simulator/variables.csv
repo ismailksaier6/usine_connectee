@@ -1,0 +1,4 @@
+﻿nom;adresse;unite;equation;min;max;frequence_ms;historique
+Température;100;°C;x / 100;18;26;1000;non
+Humidité;101;%;x / 100;40;60;1000;non
+Pression;102;bar;x / 100;;3,4;1000;non
