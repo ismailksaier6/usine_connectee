@@ -15,7 +15,7 @@ Quatre services Docker Compose sur un même réseau Docker :
 | `frontend` | `nginx:stable-alpine` | Sert les pages, relaie `/api` vers `backend:3000` | 8081 |
 | `backend` | `backend/Dockerfile` (Node 22) | API REST + acquisition périodique | — |
 | `database` | `mariadb:11.4` | Configuration et mesures (volume `mariadb_data`) | — |
-| `simulator` | `simulator/Dockerfile` | Automate Modbus TCP de test | 5020 |
+| `simulator` | `simulator/Dockerfile` | Automate Modbus TCP de test, valeurs variables | 5020 |
 
 Seul le frontend est exposé au réseau : la base de données n’est pas accessible depuis l’extérieur.
 
@@ -102,7 +102,7 @@ aux bases existantes, à chaque démarrage du backend. Toute modification des ta
 | Page | Script | Rôle |
 |---|---|---|
 | `login.html` | `login.js` | Connexion |
-| `index.html` | `dashboard.js` | Tableau de bord (démonstration ou mesures réelles), Chart.js |
+| `index.html` | `dashboard.js` | Tableau de bord en direct, Chart.js |
 | `configuration.html` | `configuration.js`, `variables.js` | Automates et variables |
 | `history.html` | `history.js` | Courbe, statistiques et mesures d’une période, export CSV |
 | `alarms.html` | `alarms.js` | Journal des alarmes, acquittement |
