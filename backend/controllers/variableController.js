@@ -1,6 +1,7 @@
 const pool = require("../config/database");
 const { validateVariable } = require("../utils/validators");
 const { parseVariablesCSV } = require("../services/variableImportService");
+const { getConnectionStatus } = require("../services/monitoringService");
 
 // Récupérer toutes les variables
 async function listVariables(req, res, next) {
@@ -16,6 +17,11 @@ async function listVariables(req, res, next) {
   } catch (error) {
     next(error);
   }
+}
+
+// GET /api/variables/status : état de connexion des variables en cours d'acquisition
+function variableStatus(_req, res) {
+  res.json(getConnectionStatus());
 }
 
 // Ajouter une variable
@@ -293,6 +299,7 @@ async function importVariables(req, res, next) {
 
 module.exports = {
   listVariables,
+  variableStatus,
   createVariable,
   updateVariable,
   deleteVariable,

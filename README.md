@@ -31,7 +31,7 @@ Projet réalisé dans le cadre du hackathon « SI de l’Usine Connectée » (PA
 | Module | Description |
 |---|---|
 | Gestion des automates | Ajouter, modifier, supprimer un automate (IP, port, Unit ID) |
-| Gestion des variables | Registre, type de registre (holding / input), type de donnée (int16, uint16, int32, uint32, float32), ordre des mots, unité, fréquence, activation |
+| Gestion des variables | Registre, type de registre (holding / input), type de donnée (int16, uint16, int32, uint32, float32), ordre des mots, unité, fréquence, activation, voyant de connexion vert / rouge par variable (mis à jour toutes les 5 s) |
 | Acquisition | Lecture Modbus TCP périodique de chaque variable active, à sa propre fréquence (≥ 200 ms) |
 | Prise en compte à chaud | Ajout / modification / désactivation d’une variable appliqué en moins de 5 s, **sans redémarrer** le serveur |
 | Historisation | Chaque mesure est enregistrée avec son horodatage (milliseconde) ; conservation 7 jours, ou illimitée si « Conserver tout l’historique » est coché sur la variable |
@@ -232,6 +232,7 @@ Toutes les routes sont préfixées par `/api`. Documentation complète : [docs/a
 | GET / POST | `/plcs` | Lister / ajouter des automates |
 | PUT / DELETE | `/plcs/:id` | Modifier / supprimer un automate |
 | GET / POST | `/variables` | Lister / ajouter des variables |
+| GET | `/variables/status` | État de connexion (voyant vert / rouge) |
 | PUT / DELETE | `/variables/:id` | Modifier / supprimer une variable |
 | POST | `/modbus/test` | Tester la connexion à un automate |
 | POST | `/modbus/read-value` | Lire et décoder une valeur à la demande |

@@ -58,6 +58,21 @@ Corps et réponses en JSON (sauf l’export CSV). Les erreurs ont la forme `{ "e
 | `enabled` | booléen | variable lue ou non, défaut `true` |
 | `keep_history` | booléen | `true` : mesures conservées sans limite ; `false` : supprimées après 7 jours, défaut `false` |
 
+### `GET /variables/status`
+État de connexion des variables en cours d’acquisition, d’après leur dernière lecture Modbus :
+
+```json
+[
+  { "variable_id": 4, "state": "connected", "last_read_at": "2026-12-15T08:38:42.872Z", "error": null },
+  { "variable_id": 5, "state": "disconnected", "last_read_at": null, "error": "connect ECONNREFUSED 192.168.1.20:502" }
+]
+```
+
+`state` : `connected` (dernière lecture réussie), `disconnected` (dernière lecture en échec, avec
+`error`) ou `pending` (pas encore de lecture depuis le démarrage ou la dernière modification).
+Une variable absente n’est pas lue (variable ou automate désactivé). État gardé en mémoire :
+il repart de `pending` au redémarrage du backend.
+
 - `GET /variables` → liste, avec `plc_name`.
 - `POST /variables` → `201`.
   ```json

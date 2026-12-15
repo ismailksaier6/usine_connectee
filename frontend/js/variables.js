@@ -8,6 +8,9 @@ const variablePLC = document.getElementById("variable-plc");
 
 let variables = [];
 let editingVariableId = null;
+// variableId -> cellule « Connexion » du tableau, mise à jour toutes les 5 s
+const connectionCells = new Map();
+const STATUS_REFRESH_MS = 5000;
 
 // Communication avec l'API REST
 async function variableRequest(endpoint, options = {}) {
@@ -131,11 +134,12 @@ async function loadVariables() {
   try {
     variables = await variableAPI.getAll();
     variableList.replaceChildren();
+    connectionCells.clear();
 
     if (variables.length === 0) {
       const row = variableList.insertRow();
       const cell = row.insertCell();
-      cell.colSpan = 8;
+      cell.colSpan = 9;
       cell.textContent = "Aucune variable enregistrée.";
       return;
     }
@@ -185,7 +189,11 @@ async function loadVariables() {
       });
 
       actions.append(editButton, " ", toggleButton, " ", deleteButton);
+
+      const connection = row.insertCell();
+      connectionCells.set(variable.id, connection);
     });
+    renderConnections(await loadConnectionStatus());
   } catch (error) {
     showVariableMessage(error.message, true);
   }
@@ -411,10 +419,65 @@ importForm.addEventListener("submit", async (event) => {
   }
 });
 
+// ---------- État de connexion (voyant vert / rouge) ----------
+
+// null si l'état n'a pas pu être lu : les voyants passent en gris
+async function loadConnectionStatus() {
+  try {
+    return await variableRequest("/variables/status");
+  } catch {
+    return null;
+  }
+}
+
+const CONNECTION_LABELS = {
+  connected: "Connectée",
+  disconnected: "Déconnectée",
+  pending: "En attente",
+  disabled: "Non lue",
+  unknown: "Inconnu",
+};
+
+function renderConnections(statuses) {
+  const byId = new Map((statuses || []).map((s) => [s.variable_id, s]));
+
+  for (const [id, cell] of connectionCells) {
+    const variable = variables.find((v) => v.id === id);
+    const status = byId.get(id);
+    // Absente des tâches d'acquisition : variable ou automate désactivé
+    const state = !statuses ? "unknown" : status ? status.state : "disabled";
+
+    let title = "";
+    if (state === "connected" && status.last_read_at) {
+      title = `Dernière lecture réussie : ${new Date(status.last_read_at).toLocaleString("fr-FR")}`;
+    } else if (state === "disconnected") {
+      title = `Lecture en échec : ${status.error || "erreur inconnue"}`;
+    } else if (state === "pending") {
+      title = "Première lecture en cours";
+    } else if (state === "disabled") {
+      title = Number(variable?.enabled) === 1 ? "Automate désactivé" : "Variable désactivée";
+    } else {
+      title = "État de connexion indisponible";
+    }
+
+    const badge = document.createElement("span");
+    badge.className = "connection";
+    badge.dataset.state = state;
+    badge.title = title;
+    badge.textContent = CONNECTION_LABELS[state];
+    cell.replaceChildren(badge);
+  }
+}
+
+async function refreshConnections() {
+  if (connectionCells.size) renderConnections(await loadConnectionStatus());
+}
+
 // Initialisation de la page
 async function initializeVariables() {
   await loadVariablePLCs();
   await loadVariables();
+  setInterval(refreshConnections, STATUS_REFRESH_MS);
 }
 
 initializeVariables();

@@ -514,6 +514,31 @@ button[type="submit"]:hover {
   margin-left: 6px;
 }
 
+/* Voyant de connexion d'une variable (tableau de Configuration) */
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--state, var(--muted)) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--state, var(--muted)) 14%, transparent);
+  color: var(--state, var(--muted));
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.connection::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--state, var(--muted));
+}
+.connection[data-state="connected"] { --state: var(--ok); }
+.connection[data-state="disconnected"] { --state: var(--fault); }
+.connection[data-state="pending"] { --state: var(--stale); }
+
 /* ---------- Tableau de bord ---------- */
 
 .dashboard-controls {
