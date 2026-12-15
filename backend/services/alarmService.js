@@ -43,6 +43,12 @@ function nextAlarmStep(current, value, limits, now) {
   };
 }
 
+// Un float32 lu n'est pas exactement le nombre tapé (0,1 -> 0,10000000149) : sans cet arrondi
+// à sa précision réelle, une valeur posée sur son seuil serait vue comme un dépassement
+function comparableValue(value, dataType) {
+  return value !== null && dataType === "float32" ? Number(value.toPrecision(7)) : value;
+}
+
 const openAlarms = new Map(); // variableId -> alarme en cours
 const processing = new Set(); // variables dont une valeur est en cours de traitement
 
@@ -65,11 +71,17 @@ async function processReading(variable, value) {
     const now = new Date();
     const previous = openAlarms.get(variable.id) || null;
     const limits = { min: variable.min_value, max: variable.max_value };
-    const { current, actions } = nextAlarmStep(previous, value, limits, now.getTime());
+    const { current, actions } = nextAlarmStep(
+      previous,
+      comparableValue(value, variable.data_type),
+      limits,
+      now.getTime(),
+    );
 
     for (const action of actions) {
       if (action.type === "end") {
         await pool.query("UPDATE alarms SET ended_at = ? WHERE id = ? AND ended_at IS NULL", [now, previous.id]);
+        openAlarms.delete(variable.id); // dès maintenant : si l'INSERT suivant échoue, elle reste finie
       } else if (action.type === "worst") {
         await pool.query("UPDATE alarms SET worst_value = ? WHERE id = ?", [action.value, previous.id]);
       } else {
@@ -92,7 +104,8 @@ async function processReading(variable, value) {
 // state "open" = en cours ou pas encore acquittée ; from / to filtrent sur le début
 async function listAlarms({ state, variableId, from, to }) {
   return pool.query(
-    `SELECT a.id, a.variable_id, v.name AS variable_name, v.unit, a.kind, a.limit_value, a.worst_value,
+    `SELECT a.id, a.variable_id, v.name AS variable_name, v.unit,
+            v.min_value, v.max_value, a.kind, a.limit_value, a.worst_value,
             a.started_at, a.ended_at, a.acknowledged_at, u.username AS acknowledged_by_name
      FROM alarms a
      JOIN variables v ON v.id = a.variable_id
@@ -101,7 +114,7 @@ async function listAlarms({ state, variableId, from, to }) {
        AND (? IS NULL OR a.variable_id = ?)
        AND (? IS NULL OR a.started_at >= ?)
        AND (? IS NULL OR a.started_at <= ?)
-     ORDER BY (a.ended_at IS NULL OR a.acknowledged_at IS NULL) DESC, a.started_at DESC
+     ORDER BY (a.ended_at IS NULL) DESC, (a.acknowledged_at IS NULL) DESC, a.started_at DESC
      LIMIT ?`,
     [state, variableId, variableId, from, from, to, to, MAX_ROWS],
   );

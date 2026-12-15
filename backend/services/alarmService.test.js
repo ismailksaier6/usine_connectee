@@ -69,3 +69,49 @@ test("nextAlarmStep : valeur incalculable ignorée", () => {
   assert.deepStrictEqual(nextAlarmStep(current, null, limits, 60000), { current, actions: [] });
   assert.deepStrictEqual(nextAlarmStep(null, null, limits, 0), { current: null, actions: [] });
 });
+
+// processReading avec une fausse base : on observe les requêtes envoyées
+const pool = require("../config/database");
+const alarmService = require("./alarmService");
+
+function fakePool(t, rows = []) {
+  const calls = [];
+  const fake = { calls, failOn: null };
+  t.mock.method(pool, "query", async (sql, params) => {
+    if (fake.failOn && sql.startsWith(fake.failOn)) throw new Error("base indisponible");
+    calls.push(sql.split(" ")[0] + (sql.includes("ended_at = ?") ? " end" : ""));
+    if (sql.startsWith("SELECT")) return rows;
+    return { insertId: 7n, affectedRows: 1 };
+  });
+  return fake;
+}
+
+test("processReading : un float32 posé exactement sur son seuil ne déclenche pas d'alarme", async (t) => {
+  const { calls } = fakePool(t);
+  const variable = (over) => ({ id: 901, data_type: "float32", min_value: null, max_value: null, ...over });
+  await alarmService.processReading(variable({ max_value: 0.1 }), Math.fround(0.1));
+  await alarmService.processReading(variable({ max_value: 22.6 }), Math.fround(22.6));
+  await alarmService.processReading(variable({ min_value: 80.2 }), Math.fround(80.2));
+  await alarmService.processReading(variable({ max_value: 0.1 }), null);
+  assert.deepStrictEqual(calls, []);
+  await alarmService.processReading(variable({ max_value: 0.1 }), Math.fround(0.10001));
+  assert.deepStrictEqual(calls, ["INSERT"]);
+});
+
+test("processReading : une alarme reprise au démarrage n'est pas créée une 2e fois", async (t) => {
+  const { calls } = fakePool(t, [{ id: 3, variable_id: 902, kind: "max", limit_value: 80, worst_value: 85 }]);
+  await alarmService.loadOpenAlarms();
+  await alarmService.processReading({ id: 902, data_type: "int16", min_value: 20, max_value: 80 }, 84);
+  assert.deepStrictEqual(calls, ["SELECT"]);
+});
+
+test("processReading : base en panne entre la fin et le début, l'alarme suivante est quand même créée", async (t) => {
+  const fake = fakePool(t);
+  const variable = { id: 903, data_type: "int16", min_value: 20, max_value: 80 };
+  await alarmService.processReading(variable, 85);
+  fake.failOn = "INSERT";
+  await assert.rejects(alarmService.processReading(variable, 10));
+  fake.failOn = null;
+  await alarmService.processReading(variable, 90);
+  assert.deepStrictEqual(fake.calls, ["INSERT", "UPDATE end", "INSERT"]);
+});

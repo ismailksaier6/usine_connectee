@@ -327,15 +327,19 @@ function getMeasurementStatus(measurement, variable) {
 }
 
 // Compléter l'état d'une carte avec l'alarme de la variable (en cours, ou finie mais pas acquittée)
-function withAlarm(status, alarm, value, unit) {
+function withAlarm(status, alarm, value, { unit, data_type }) {
   if (!alarm) return [status];
   if (alarm.ended_at) return [`${status} · alarme à acquitter`, "alarm-pending"];
   if (value === null || !status.startsWith("Données récentes")) return [`${status} · alarme en cours`, "alarm"];
 
+  // Seuils actuels (pas ceux du début de l'alarme) et même arrondi float32 que le backend
+  const { min_value: min, max_value: max } = alarm;
+  const current = data_type === "float32" ? Number(value.toPrecision(7)) : value;
   const format = (n) => `${n.toLocaleString("fr-FR")}${unit ? ` ${unit}` : ""}`;
-  const outside = alarm.kind === "max" ? value > alarm.limit_value : value < alarm.limit_value;
-  const label = !outside ? "Retour dans la plage" : alarm.kind === "max" ? "Au-dessus du max" : "Sous le min";
-  return [`${label} : ${format(value)} (${alarm.kind} ${format(alarm.limit_value)})`, "alarm"];
+
+  if (max !== null && current > max) return [`Au-dessus du max : ${format(current)} (max ${format(max)})`, "alarm"];
+  if (min !== null && current < min) return [`Sous le min : ${format(current)} (min ${format(min)})`, "alarm"];
+  return [`Retour dans la plage : ${format(current)}`, "alarm"];
 }
 
 document.addEventListener("alarmsummary", (event) => {
@@ -410,7 +414,7 @@ async function refreshReal(version) {
 
     const own = alarms.filter((a) => String(a.variable_id) === id);
     const alarm = own.find((a) => !a.ended_at) || own[0];
-    const [text, state] = withAlarm(status, alarm, latestValue, variable.unit);
+    const [text, state] = withAlarm(status, alarm, latestValue, variable);
     updateCard(variable, points, text, latestValue, state);
   });
 }
