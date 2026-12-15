@@ -47,8 +47,8 @@ async function createVariable(req, res, next) {
       (plc_id, name, register_address,
        register_type, data_type, word_order,
        unit, interval_ms, enabled, keep_history,
-       formula, created_by, updated_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       formula, min_value, max_value, created_by, updated_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       [
         v.plc_id,
@@ -62,6 +62,8 @@ async function createVariable(req, res, next) {
         v.enabled,
         v.keep_history,
         v.formula,
+        v.min_value,
+        v.max_value,
         req.user.id,
         req.user.id,
       ],
@@ -120,6 +122,8 @@ async function updateVariable(req, res, next) {
           enabled = ?,
           keep_history = ?,
           formula = ?,
+          min_value = ?,
+          max_value = ?,
           updated_by = ?
       WHERE id = ?
     `,
@@ -135,6 +139,8 @@ async function updateVariable(req, res, next) {
         v.enabled,
         v.keep_history,
         v.formula,
+        v.min_value,
+        v.max_value,
         req.user.id,
         id,
       ],
@@ -183,20 +189,24 @@ async function deleteVariable(req, res, next) {
       });
     }
 
-    const [{ count }] = await conn.query(
-      "SELECT COUNT(*) AS count FROM measurements WHERE variable_id = ?",
-      [id],
+    const [counts] = await conn.query(
+      `SELECT (SELECT COUNT(*) FROM measurements WHERE variable_id = ?) AS measurements,
+              (SELECT COUNT(*) FROM alarms WHERE variable_id = ?) AS alarms`,
+      [id, id],
     );
-    const measurements = Number(count);
+    const measurements = Number(counts.measurements);
+    const alarms = Number(counts.alarms);
 
-    if (measurements > 0 && !withHistory) {
+    if (measurements + alarms > 0 && !withHistory) {
       await conn.rollback();
       return res.status(409).json({
-        error: `Cette variable possède ${measurements} mesure${measurements > 1 ? "s" : ""} enregistrée${measurements > 1 ? "s" : ""}`,
+        error: `Cette variable possède un historique (mesures : ${measurements}, alarmes : ${alarms})`,
         measurements,
+        alarms,
       });
     }
 
+    // Les alarmes partent avec la variable (ON DELETE CASCADE)
     await conn.query("DELETE FROM measurements WHERE variable_id = ?", [id]);
     await conn.query("DELETE FROM variables WHERE id = ?", [id]);
     await conn.commit();
@@ -261,10 +271,12 @@ async function importVariables(req, res, next) {
       await conn.query(
         `INSERT INTO variables
          (plc_id, name, register_address, register_type, data_type, word_order,
-          unit, interval_ms, enabled, keep_history, formula, created_by, updated_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          unit, interval_ms, enabled, keep_history, formula, min_value, max_value,
+          created_by, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [v.plc_id, v.name, v.register_address, v.register_type, v.data_type, v.word_order,
-          v.unit, v.interval_ms, v.enabled, v.keep_history, v.formula, req.user.id, req.user.id],
+          v.unit, v.interval_ms, v.enabled, v.keep_history, v.formula, v.min_value, v.max_value,
+          req.user.id, req.user.id],
       );
       imported++;
     }

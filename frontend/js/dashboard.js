@@ -144,6 +144,15 @@ function createVariableCard(variable) {
           pointRadius: 0,
           borderWidth: 2,
         },
+        // Seuils : lignes horizontales en pointillés, absentes si le seuil est vide
+        ...["Min", "Max"].map((label) => ({
+          label,
+          data: [],
+          fill: false,
+          pointRadius: 0,
+          borderWidth: 1.5,
+          borderDash: [6, 4],
+        })),
       ],
     },
     options: {
@@ -169,9 +178,12 @@ function applyChartTheme(chart) {
   const css = getComputedStyle(document.documentElement);
   const color = (name) => css.getPropertyValue(name).trim();
 
-  const dataset = chart.data.datasets[0];
+  const [dataset, ...limits] = chart.data.datasets;
   dataset.borderColor = color("--chart-line");
   dataset.backgroundColor = color("--chart-fill");
+  limits.forEach((limit) => {
+    limit.borderColor = color("--fault");
+  });
 
   for (const axis of Object.values(chart.options.scales)) {
     axis.grid = { color: color("--chart-grid") };
@@ -197,12 +209,15 @@ function statusState(text) {
 }
 
 // Afficher les données d'une carte
-function updateCard(variable, points, statusText, latest = null) {
+function updateCard(variable, points, statusText, latest = null, state = statusState(statusText)) {
   const card = charts.get(String(variable.id));
   if (!card) return;
 
   card.chart.data.labels = points.map((p) => p.time);
-  card.chart.data.datasets[0].data = points.map((p) => p.value);
+  const [measures, min, max] = card.chart.data.datasets;
+  measures.data = points.map((p) => p.value);
+  min.data = points.map(() => variable.min_value);
+  max.data = points.map(() => variable.max_value);
   card.chart.update();
 
   if (latest === null) {
@@ -215,7 +230,7 @@ function updateCard(variable, points, statusText, latest = null) {
   }
 
   card.status.textContent = statusText;
-  card.card.dataset.state = statusState(statusText);
+  card.card.dataset.state = state;
 }
 
 // Reconstruire uniquement les cartes visibles
@@ -326,6 +341,27 @@ function getMeasurementStatus(measurement, variable) {
   return "Données récentes";
 }
 
+// Compléter l'état d'une carte avec l'alarme de la variable (en cours, ou finie mais pas acquittée)
+function withAlarm(status, alarm, value, { unit, data_type }) {
+  if (!alarm) return [status];
+  if (alarm.ended_at) return [`${status} · alarme à acquitter`, "alarm-pending"];
+  if (value === null || !status.startsWith("Données récentes")) return [`${status} · alarme en cours`, "alarm"];
+
+  // Seuils actuels (pas ceux du début de l'alarme) et même arrondi float32 que le backend
+  const { min_value: min, max_value: max } = alarm;
+  const current = data_type === "float32" ? Number(value.toPrecision(7)) : value;
+  const format = (n) => `${n.toLocaleString("fr-FR")}${unit ? ` ${unit}` : ""}`;
+
+  if (max !== null && current > max) return [`Au-dessus du max : ${format(current)} (max ${format(max)})`, "alarm"];
+  if (min !== null && current < min) return [`Sous le min : ${format(current)} (min ${format(min)})`, "alarm"];
+  return [`Retour dans la plage : ${format(current)}`, "alarm"];
+}
+
+document.addEventListener("alarmsummary", (event) => {
+  document.getElementById("alarm-count").textContent = event.detail.active;
+  document.getElementById("alarm-card").dataset.active = event.detail.active > 0;
+});
+
 // Afficher les mesures réelles
 async function refreshReal(version) {
   const visible = visibleVariables();
@@ -333,8 +369,9 @@ async function refreshReal(version) {
   if (visible.length === 0) return;
 
   // Dernières valeurs et historiques sont indépendants
-  const [latestResult, ...historyResults] = await Promise.allSettled([
+  const [latestResult, alarmsResult, ...historyResults] = await Promise.allSettled([
     fetchData("/measurements/latest"),
+    fetchData("/alarms?state=open"),
     ...visible.map((variable) =>
       fetchData(
         `/measurements/history?variableId=${encodeURIComponent(variable.id)}&limit=${MAX_POINTS}`,
@@ -351,6 +388,8 @@ async function refreshReal(version) {
     latestResult.status === "fulfilled" && Array.isArray(latestResult.value)
       ? latestResult.value
       : null;
+
+  const alarms = alarmsResult.status === "fulfilled" ? alarmsResult.value : null;
 
   visible.forEach((variable, index) => {
     const id = String(variable.id);
@@ -383,7 +422,15 @@ async function refreshReal(version) {
     }
 
     // Une erreur d'historique ne supprime pas la dernière valeur
-    updateCard(variable, points, status, latestValue);
+    if (!alarms) {
+      updateCard(variable, points, `${status} — alarmes indisponibles`, latestValue);
+      return;
+    }
+
+    const own = alarms.filter((a) => String(a.variable_id) === id);
+    const alarm = own.find((a) => !a.ended_at) || own[0];
+    const [text, state] = withAlarm(status, alarm, latestValue, variable);
+    updateCard(variable, points, text, latestValue, state);
   });
 }
 

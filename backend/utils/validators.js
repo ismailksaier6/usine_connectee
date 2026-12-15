@@ -36,6 +36,8 @@ function validateVariable(body) {
     enabled = true,
     keep_history = false,
     formula = null,
+    min_value = null,
+    max_value = null,
   } = body;
 
   if (!Number.isInteger(plc_id) || plc_id < 1) {
@@ -99,6 +101,17 @@ function validateVariable(body) {
     }
   }
 
+  // Seuils d'alarme, dans l'unité affichée (après l'équation) ; null = pas de seuil
+  if (min_value !== null && !Number.isFinite(min_value)) {
+    return { ok: false, error: "Seuil min invalide" };
+  }
+  if (max_value !== null && !Number.isFinite(max_value)) {
+    return { ok: false, error: "Seuil max invalide" };
+  }
+  if (min_value !== null && max_value !== null && min_value >= max_value) {
+    return { ok: false, error: "Le seuil min doit être inférieur au max" };
+  }
+
   return {
     ok: true,
     value: {
@@ -113,6 +126,8 @@ function validateVariable(body) {
       enabled,
       keep_history,
       formula: cleanFormula,
+      min_value,
+      max_value,
     },
   };
 }
