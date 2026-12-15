@@ -7,10 +7,16 @@ Corps et réponses en JSON (sauf l’export CSV). Les erreurs ont la forme `{ "e
 |---|---|
 | 200 / 201 | Succès / création |
 | 400 | Données invalides (le message précise le champ) |
+| 401 | Connexion requise (cookie de session absent ou expiré) |
+| 403 | Action non autorisée pour le rôle de l’utilisateur |
 | 404 | Ressource introuvable |
 | 409 | Suppression refusée : des données y sont liées |
 | 413 | Export trop volumineux |
 | 500 / 503 | Erreur serveur / base indisponible |
+
+Droits par rôle : la lecture, l’ajout et la modification des automates et des variables (dont l’import
+CSV) sont ouverts à tout utilisateur connecté. Supprimer un automate ou une variable et les lectures
+`/modbus` demandent le rôle `moderator` ou `admin` ; `/users` demande `admin`.
 
 ---
 
@@ -144,3 +150,22 @@ date_utc;variable_id;variable;valeur;unite
 ```
 
 UTF-8 avec BOM et séparateur `;` pour une ouverture directe dans Excel.
+
+## Utilisateurs — `/users` (administrateur)
+
+Un compte : `{ "id": 2, "username": "j.dupont", "role": "moderator", "created_at": "2026-12-15T08:00:00.000Z" }`.
+Rôles : `admin`, `moderator`, `operator`.
+
+### `GET /users`
+Liste des comptes (sans les mots de passe).
+
+### `POST /users`
+`{ "username": "j.dupont", "password": "au moins 8 caractères", "role": "operator" }`.
+Identifiant de 3 à 50 caractères (lettres sans accent, chiffres, `.` `_` `-`). `409` si l’identifiant existe déjà.
+
+### `PUT /users/:id`
+`{ "role": "moderator" }` et / ou `{ "password": "…" }`. Un nouveau mot de passe ferme les autres sessions
+du compte. Refusé (`400`) pour changer son propre rôle ; `409` si cela retirerait le dernier administrateur.
+
+### `DELETE /users/:id`
+Supprime le compte et ses sessions. Refusé pour son propre compte (`400`) et pour le dernier administrateur (`409`).

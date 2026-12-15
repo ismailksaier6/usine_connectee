@@ -61,7 +61,7 @@ async function loadPLCs() {
       const deleteBtn = document.createElement("button");
       deleteBtn.textContent = "Supprimer";
       deleteBtn.type = "button";
-      deleteBtn.className = "admin-only";
+      deleteBtn.className = "editor-only"; // suppression : modérateur ou administrateur
       deleteBtn.addEventListener("click", () => deletePLC(plc.id));
 
       actions.append(editBtn, " ", deleteBtn);

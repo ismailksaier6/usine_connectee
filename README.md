@@ -15,14 +15,15 @@ Projet réalisé dans le cadre du hackathon « SI de l’Usine Connectée » (PA
 3. [Technologies](#technologies)
 4. [Arborescence](#arborescence)
 5. [Installation et lancement](#installation-et-lancement)
-6. [Utilisation](#utilisation)
-7. [Tester avec le simulateur Modbus](#tester-avec-le-simulateur-modbus)
-8. [Accès depuis un autre poste du réseau](#accès-depuis-un-autre-poste-du-réseau)
-9. [API REST](#api-rest)
-10. [Tests](#tests)
-11. [Dépannage](#dépannage)
-12. [Sécurité et limites](#sécurité-et-limites)
-13. [Organisation Git](#organisation-git)
+6. [Comptes et rôles](#comptes-et-rôles)
+7. [Utilisation](#utilisation)
+8. [Tester avec le simulateur Modbus](#tester-avec-le-simulateur-modbus)
+9. [Accès depuis un autre poste du réseau](#accès-depuis-un-autre-poste-du-réseau)
+10. [API REST](#api-rest)
+11. [Tests](#tests)
+12. [Dépannage](#dépannage)
+13. [Sécurité et limites](#sécurité-et-limites)
+14. [Organisation Git](#organisation-git)
 
 ---
 
@@ -156,6 +157,28 @@ docker compose logs -f backend    # journal du backend (erreurs de lecture Modbu
 docker compose down               # arrêter (les données sont conservées)
 ```
 
+## Comptes et rôles
+
+Chaque utilisateur se connecte avec son identifiant et son mot de passe. Trois rôles :
+
+| | Opérateur | Modérateur | Administrateur |
+|---|---|---|---|
+| Tableau de bord, historique, alarmes, export CSV, acquittement | Oui | Oui | Oui |
+| Ajouter et modifier des automates et des variables, import CSV | Oui | Oui | Oui |
+| Supprimer des automates et des variables | Non | Oui | Oui |
+| Créer des utilisateurs et choisir leur rôle (onglet **Utilisateurs**) | Non | Non | Oui |
+
+Le premier administrateur se crée en ligne de commande (le mot de passe est demandé) :
+
+```bash
+docker compose exec backend node scripts/create-user.js admin admin
+```
+
+Il crée ensuite les autres comptes dans l’onglet **Utilisateurs** : identifiant, mot de passe et rôle,
+puis change un rôle, donne un nouveau mot de passe (les sessions ouvertes du compte sont fermées)
+ou supprime un compte. Un administrateur ne peut ni changer son propre rôle ni supprimer son compte,
+et il reste toujours au moins un administrateur. Un changement de rôle s’applique immédiatement.
+
 ## Utilisation
 
 1. **Configuration** → ajouter un automate : nom, adresse IP, port (502 par défaut), Unit ID.
@@ -241,6 +264,8 @@ Toutes les routes sont préfixées par `/api`. Documentation complète : [docs/a
 | GET | `/measurements` | Mesures d’une période |
 | GET | `/measurements/summary` | Courbe et statistiques d’une période |
 | GET | `/measurements/export` | Export CSV d’une période |
+| GET / POST | `/users` | Lister / créer des comptes (administrateur) |
+| PUT / DELETE | `/users/:id` | Changer le rôle ou le mot de passe / supprimer un compte (administrateur) |
 
 ## Tests
 
@@ -271,7 +296,7 @@ Le fonctionnement complet se teste avec le simulateur (voir plus haut).
 
 ## Sécurité et limites
 
-- Prototype **sans authentification** : à utiliser uniquement sur un réseau local de confiance, **jamais exposé sur Internet**.
+- Accès par compte et mot de passe (haché avec scrypt), droits selon le rôle vérifiés par le serveur. Application servie en HTTP : à utiliser uniquement sur un réseau local de confiance, **jamais exposée sur Internet**.
 - Communication automate en **lecture seule** : aucune écriture de registre n’est possible depuis l’application.
 - Toutes les données reçues par l’API sont validées (IP, ports, registres, types, dates).
 - Les mesures de plus de 7 jours sont supprimées automatiquement (vérification toutes les heures), sauf pour les variables où « Conserver tout l’historique » est coché.

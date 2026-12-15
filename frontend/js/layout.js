@@ -2,6 +2,7 @@
 // Chargé dans <head> pour appliquer le thème avant l'affichage.
 (function () {
   const KEY = "theme";
+  const ROLE_LABELS = { admin: "Administrateur", moderator: "Modérateur", operator: "Opérateur" };
   const root = document.documentElement;
 
   try {
@@ -27,7 +28,7 @@
     currentUser = fetch("/api/auth/me", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((user) => {
-        // Le CSS masque les actions .admin-only tant que le rôle n'est pas « admin »
+        // Le CSS masque les actions .editor-only et .admin-only selon le rôle
         if (user) root.dataset.role = user.role;
         return user;
       })
@@ -96,11 +97,20 @@
     currentUser.then((user) => {
       if (!user) return;
 
+      // Gestion des utilisateurs : onglet visible pour l'administrateur seulement
+      if (user.role === "admin") {
+        const link = document.createElement("a");
+        link.href = "users.html";
+        link.textContent = "Utilisateurs";
+        if (page === "users.html") link.setAttribute("aria-current", "page");
+        document.querySelector("header nav")?.append(link);
+      }
+
       const session = document.createElement("div");
       session.className = "session";
 
       const name = document.createElement("span");
-      name.textContent = `${user.username} · ${user.role === "admin" ? "Administrateur" : "Opérateur"}`;
+      name.textContent = `${user.username} · ${ROLE_LABELS[user.role] || user.role}`;
 
       const logout = document.createElement("button");
       logout.type = "button";

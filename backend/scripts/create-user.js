@@ -1,5 +1,5 @@
 // Crée un compte, ou change le mot de passe et le rôle d'un compte existant.
-// Usage (conteneur démarré) : docker compose exec backend node scripts/create-user.js <nom> <admin|operator>
+// Usage (conteneur démarré) : docker compose exec backend node scripts/create-user.js <nom> <admin|moderator|operator>
 require("dotenv").config();
 const readline = require("node:readline/promises");
 const pool = require("../config/database");
@@ -9,8 +9,8 @@ const MIN_PASSWORD_LENGTH = 8;
 
 async function main() {
   const [username, role] = process.argv.slice(2);
-  if (!username || username.length > 50 || !["admin", "operator"].includes(role)) {
-    console.error("Usage : node scripts/create-user.js <nom> <admin|operator>");
+  if (!username || username.length > 50 || !["admin", "moderator", "operator"].includes(role)) {
+    console.error("Usage : node scripts/create-user.js <nom> <admin|moderator|operator>");
     process.exit(1);
   }
 

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Utilisateurs — Usine Connectée</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/layout.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>SI de l'Usine Connectée</h1>
+      <nav>
+        <a href="index.html">Tableau de bord</a>
+        <a href="configuration.html">Configuration</a>
+        <a href="history.html">Historique</a>
+        <a href="alarms.html">Alarmes <span class="alarm-badge" hidden></span></a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="page-heading">
+        <h2>Utilisateurs</h2>
+      </div>
+
+      <section class="panel">
+        <h3 class="panel-title">Ajouter un utilisateur</h3>
+
+        <div class="panel-body">
+          <form id="user-form" class="user-form">
+            <div class="form-field">
+              <label for="user-name">Identifiant</label>
+              <input type="text" id="user-name" minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]{3,50}"
+                autocomplete="off" required aria-describedby="user-name-help" />
+              <small id="user-name-help">3 à 50 caractères : lettres sans accent, chiffres, . _ -</small>
+            </div>
+
+            <div class="form-field">
+              <label for="user-password">Mot de passe</label>
+              <input type="password" id="user-password" minlength="8" maxlength="200"
+                autocomplete="new-password" required aria-describedby="user-password-help" />
+              <small id="user-password-help">8 caractères minimum, à transmettre à la personne</small>
+            </div>
+
+            <div class="form-field">
+              <label for="user-role">Rôle</label>
+              <select id="user-role">
+                <option value="operator">Opérateur</option>
+                <option value="moderator">Modérateur</option>
+                <option value="admin">Administrateur</option>
+              </select>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit">Ajouter</button>
+            </div>
+          </form>
+
+          <p id="user-message" role="status"></p>
+
+          <h4>Droits de chaque rôle</h4>
+          <div class="table-container">
+            <table class="data-table roles-table">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Opérateur</th>
+                  <th>Modérateur</th>
+                  <th>Administrateur</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Tableau de bord, historique, alarmes, export CSV, acquittement</td>
+                  <td>Oui</td><td>Oui</td><td>Oui</td>
+                </tr>
+                <tr>
+                  <td>Ajouter et modifier des automates et des variables, import CSV</td>
+                  <td>Oui</td><td>Oui</td><td>Oui</td>
+                </tr>
+                <tr>
+                  <td>Supprimer des automates et des variables</td>
+                  <td class="no">Non</td><td>Oui</td><td>Oui</td>
+                </tr>
+                <tr>
+                  <td>Créer des utilisateurs et choisir leur rôle</td>
+                  <td class="no">Non</td><td class="no">Non</td><td>Oui</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="panel-title">Comptes</h3>
+
+        <div class="panel-body">
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Identifiant</th>
+                  <th>Rôle</th>
+                  <th>Créé le</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="user-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="password-dialog" class="password-dialog">
+      <form id="password-form" method="dialog">
+        <h3 id="password-title">Nouveau mot de passe</h3>
+        <div class="form-field">
+          <label for="new-password">Mot de passe (8 caractères minimum)</label>
+          <input type="password" id="new-password" minlength="8" maxlength="200" autocomplete="new-password" required />
+        </div>
+        <p class="dialog-help">Les sessions ouvertes de ce compte seront fermées.</p>
+        <div class="form-actions">
+          <button type="submit">Enregistrer</button>
+          <button type="button" id="password-cancel">Annuler</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="js/api.js"></script>
+    <script src="js/users.js"></script>
+  </body>
+</html>
