@@ -1,11 +1,15 @@
 const {
   getLatestValues,
   getHistory,
-  getHistoricalData
+  getHistoricalData,
+  getSummary
 } = require("../services/measurementService");
 const { generateCSV } = require("../services/csvService");
 
 const MAX_LIMIT = 1000;
+// Nombre de points de la courbe d'un résumé
+const DEFAULT_POINTS = 300;
+const MAX_POINTS = 1000;
 // shortcut: export chargé en mémoire en une fois, passer en streaming si les exports dépassent ce plafond
 const MAX_EXPORT_ROWS = 100000;
 
@@ -59,14 +63,39 @@ function parseRange(query) {
   return { variableId, from, to };
 }
 
-// GET /api/measurements?variableId=&from=&to=  (aperçu, MAX_LIMIT lignes)
+// GET /api/measurements?variableId=&from=&to=&order=desc  (aperçu, MAX_LIMIT lignes)
 async function range(req, res, next) {
   const filters = parseRange(req.query);
   if (filters.error) return res.status(400).json({ error: filters.error });
 
+  const order = req.query.order ?? "asc";
+  if (order !== "asc" && order !== "desc") {
+    return res.status(400).json({ error: "Ordre invalide (asc ou desc)" });
+  }
+
   try {
     const { variableId, from, to } = filters;
-    res.json(await getHistoricalData(variableId, from, to, MAX_LIMIT));
+    res.json(await getHistoricalData(variableId, from, to, MAX_LIMIT, order === "desc"));
+  } catch (error) {
+    next(error);
+  }
+}
+
+// GET /api/measurements/summary?variableId=&from=&to=&points=300
+// Courbe (min / moyenne / max par tranche) et statistiques de la période
+async function summary(req, res, next) {
+  const filters = parseRange(req.query);
+  if (filters.error) return res.status(400).json({ error: filters.error });
+
+  const points =
+    req.query.points === undefined ? DEFAULT_POINTS : Number(req.query.points);
+  if (!Number.isInteger(points) || points < 10 || points > MAX_POINTS) {
+    return res.status(400).json({ error: `Nombre de points invalide (10 à ${MAX_POINTS})` });
+  }
+
+  try {
+    const { variableId, from, to } = filters;
+    res.json(await getSummary(variableId, from, to, points));
   } catch (error) {
     next(error);
   }
@@ -96,4 +125,4 @@ async function exportCSV(req, res, next) {
   }
 }
 
-module.exports = { latest, history, range, exportCSV };
+module.exports = { latest, history, range, summary, exportCSV };

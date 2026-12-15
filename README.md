@@ -36,7 +36,7 @@ Projet réalisé dans le cadre du hackathon « SI de l’Usine Connectée » (PA
 | Prise en compte à chaud | Ajout / modification / désactivation d’une variable appliqué en moins de 5 s, **sans redémarrer** le serveur |
 | Historisation | Chaque mesure est enregistrée avec son horodatage (milliseconde) ; conservation 7 jours, ou illimitée si « Conserver tout l’historique » est coché sur la variable |
 | Tableau de bord | Une carte et un graphique Chart.js par variable, valeur actuelle, état de la donnée, mode démonstration ou mesures réelles |
-| Historique | Consultation des mesures par variable et par période |
+| Historique | Courbe (moyenne et plage min – max), statistiques (min, moyenne, max, écart-type, amplitude) et tableau paginé des mesures avec leur écart à la moyenne, par variable et par période, avec raccourcis 1 h / 8 h / 24 h / 7 jours |
 | Export CSV | Téléchargement des mesures d’une période, prêt pour Excel |
 | Déploiement | Tout l’applicatif démarre avec une seule commande Docker Compose |
 
@@ -238,6 +238,7 @@ Toutes les routes sont préfixées par `/api`. Documentation complète : [docs/a
 | GET | `/measurements/latest` | Dernière mesure de chaque variable |
 | GET | `/measurements/history` | N dernières mesures d’une variable |
 | GET | `/measurements` | Mesures d’une période |
+| GET | `/measurements/summary` | Courbe et statistiques d’une période |
 | GET | `/measurements/export` | Export CSV d’une période |
 
 ## Tests

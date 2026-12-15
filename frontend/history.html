@@ -26,7 +26,7 @@
       </div>
 
       <section class="panel">
-        <h3 class="panel-title">Mesures enregistrées</h3>
+        <h3 class="panel-title">Période</h3>
 
         <div class="panel-body">
           <form id="history-form" class="history-form">
@@ -53,7 +53,52 @@
             </div>
           </form>
 
+          <div class="period-presets" role="group" aria-label="Période rapide">
+            <span>Période rapide :</span>
+            <button type="button" data-hours="1">1 h</button>
+            <button type="button" data-hours="8">8 h</button>
+            <button type="button" data-hours="24">24 h</button>
+            <button type="button" data-hours="168">7 jours</button>
+          </div>
+
           <p id="history-message" role="status"></p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="panel-title">Courbe et statistiques</h3>
+
+        <div class="panel-body">
+          <div class="history-chart" id="history-chart-box">
+            <canvas id="history-chart" aria-label="Courbe de la variable sur la période"></canvas>
+          </div>
+          <p class="chart-help" id="chart-help"></p>
+
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Variable</th>
+                  <th class="num">Mesures</th>
+                  <th class="num">Minimum</th>
+                  <th class="num">Moyenne</th>
+                  <th class="num">Maximum</th>
+                  <th class="num" title="Dispersion des mesures autour de la moyenne">Écart-type</th>
+                  <th class="num" title="Maximum − minimum">Amplitude</th>
+                  <th>Unité</th>
+                </tr>
+              </thead>
+              <tbody id="stats-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="panel-title">Mesures enregistrées</h3>
+
+        <div class="panel-body">
+          <p class="table-info" id="table-info"></p>
 
           <div class="table-container">
             <table class="data-table">
@@ -61,17 +106,25 @@
                 <tr>
                   <th>Date</th>
                   <th>Variable</th>
-                  <th>Valeur</th>
+                  <th class="num">Valeur</th>
+                  <th class="num" title="Valeur − moyenne de la variable sur la période">Écart à la moyenne</th>
                   <th>Unité</th>
                 </tr>
               </thead>
               <tbody id="history-body"></tbody>
             </table>
           </div>
+
+          <div class="pager" id="pager" hidden>
+            <button type="button" id="page-prev">Précédent</button>
+            <span id="page-info"></span>
+            <button type="button" id="page-next">Suivant</button>
+          </div>
         </div>
       </section>
     </main>
 
+    <script src="js/chart.umd.min.js"></script>
     <script src="js/api.js"></script>
     <script src="js/history.js"></script>
   </body>

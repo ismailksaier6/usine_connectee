@@ -94,9 +94,31 @@ Dernière mesure de chaque variable ayant au moins une mesure. Utilisée par le 
 ### `GET /measurements/history?variableId=6&limit=30`
 Les `limit` dernières mesures d’une variable (1 à 1000, défaut 100), dans l’ordre chronologique.
 
-### `GET /measurements?variableId=6&from=…&to=…`
+### `GET /measurements?variableId=6&from=…&to=…&order=desc`
 Mesures entre `from` et `to` (dates ISO), pour une variable ou toutes si `variableId` est absent.
-Limité aux 1000 premières ; chaque ligne contient aussi `variable_name` et `unit`.
+Limité à 1000 lignes ; chaque ligne contient aussi `variable_name` et `unit`.
+`order` : `asc` (défaut, les plus anciennes d’abord) ou `desc` (les plus récentes d’abord, utilisé par la page Historique).
+
+### `GET /measurements/summary?variableId=6&from=…&to=…&points=300`
+Résumé de la période calculé par la base, sans renvoyer chaque mesure : la période est découpée
+en `points` tranches égales (10 à 1000, défaut 300, 1 s minimum par tranche).
+
+```json
+{
+  "bucket_ms": 12000,
+  "variables": [
+    {
+      "variable_id": 6, "variable_name": "Température four", "unit": "°C",
+      "count": 120, "min": 178.2, "avg": 184.3, "max": 190.3, "stddev": 3.1, "range": 12.1,
+      "points": [{ "t": "2026-12-11T09:49:47.000Z", "min": 179.1, "avg": 180.2, "max": 181.3, "count": 2 }]
+    }
+  ]
+}
+```
+
+`t` est le milieu de la tranche ; une tranche sans mesure est absente. `stddev` est l’écart-type
+des mesures de la période, `range` l’amplitude (maximum − minimum). L’équation de conversion
+s’applique aux valeurs brutes agrégées : exact pour une équation affine (`x / 100`).
 
 ### `GET /measurements/export?variableId=6&from=…&to=…`
 Mêmes filtres, renvoie un fichier `mesures_AAAA-MM-JJ.csv` (100 000 lignes max, sinon `413`) :
