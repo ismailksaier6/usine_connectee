@@ -30,8 +30,12 @@ Projet réalisé dans le cadre du hackathon « SI de l’Usine Connectée » (PA
 
 | Module | Description |
 |---|---|
+| Comptes et rôles | Connexion obligatoire ; **opérateur** : consulter, ajouter, modifier, acquitter ; **administrateur** : en plus, supprimer automates et variables |
 | Gestion des automates | Ajouter, modifier, supprimer un automate (IP, port, Unit ID) |
 | Gestion des variables | Registre, type de registre (holding / input), type de donnée (int16, uint16, int32, uint32, float32), ordre des mots, unité, fréquence, activation, voyant de connexion vert / rouge par variable (mis à jour toutes les 5 s) |
+| Saisie rapide | Écrire `%MW400`, `%MD400` ou `%MF400` comme adresse remplit le type de registre, le type de donnée et l’ordre des mots |
+| Import CSV | Ajouter plusieurs variables d’un coup depuis un fichier CSV (modèle à télécharger dans **Configuration**) |
+| Équation de conversion | Valeur affichée calculée à partir de la valeur brute, par exemple `x / 100` |
 | Acquisition | Lecture Modbus TCP périodique de chaque variable active, à sa propre fréquence (≥ 200 ms) |
 | Prise en compte à chaud | Ajout / modification / désactivation d’une variable appliqué en moins de 5 s, **sans redémarrer** le serveur |
 | Historisation | Chaque mesure est enregistrée avec son horodatage (milliseconde) ; conservation 7 jours, ou illimitée si « Conserver tout l’historique » est coché sur la variable |
@@ -80,21 +84,24 @@ Détails : [docs/architecture.md](docs/architecture.md).
 ```
 usine_connectee/
 ├── frontend/              Pages web servies par Nginx
+│   ├── login.html         Connexion
 │   ├── index.html         Tableau de bord
 │   ├── configuration.html Automates et variables
 │   ├── history.html       Historique et export CSV
 │   ├── alarms.html        Journal des alarmes et acquittement
 │   ├── css/style.css
-│   ├── js/                api.js, layout.js, dashboard.js, configuration.js, variables.js, history.js,
+│   ├── js/                api.js, layout.js, login.js, dashboard.js, configuration.js, variables.js, history.js,
 │   │                      alarms.js, chart.umd.min.js (Chart.js local)
 │   └── nginx.conf         Fichiers statiques + proxy /api → backend
 ├── backend/               API REST + acquisition
 │   ├── server.js          Point d’entrée, démarre l’acquisition
-│   ├── config/            Connexion MariaDB
+│   ├── config/            Connexion MariaDB, mise à jour des tables (migrate.js)
 │   ├── routes/            Points d’accès de l’API
 │   ├── controllers/       Traitement des requêtes
+│   ├── middleware/        Contrôle de la connexion et des rôles
+│   ├── scripts/           create-user.js : créer un compte
 │   ├── services/          Modbus, acquisition, mesures, alarmes, CSV
-│   ├── utils/             Validation des données reçues
+│   ├── utils/             Validation des données reçues, équations
 │   └── Dockerfile
 ├── simulator/             Automate Modbus TCP simulé (tests sans matériel)
 ├── database/schema.sql    Tables de la base (plcs, variables, measurements, alarms…)
@@ -145,9 +152,27 @@ docker compose up -d --build
 Quatre conteneurs démarrent : `frontend`, `backend`, `database`, `simulator`.
 Au premier lancement, MariaDB crée les tables à partir de `database/schema.sql`.
 
-### 4. Vérifier
+### 4. Créer le premier compte
 
-- Application : <http://localhost:8081>
+Aucun compte n’existe au départ : sans cette étape, impossible de se connecter.
+
+```bash
+docker compose exec backend node scripts/create-user.js admin admin
+```
+
+Le premier `admin` est l’identifiant, le second le rôle (`admin` ou `operator`). Le mot de passe est demandé ensuite
+(8 caractères minimum) ; il s’affiche pendant la saisie. Pour un opérateur :
+
+```bash
+docker compose exec backend node scripts/create-user.js operateur operator
+```
+
+Relancer la commande avec un identifiant existant change son mot de passe et son rôle.
+Les comptes sont dans la base de **ce** PC : chaque installation crée les siens.
+
+### 5. Vérifier
+
+- Application : <http://localhost:8081>, puis se connecter
 - Santé de l’API : <http://localhost:8081/api/health> → `{"status":"ok","database":"connected"}`
 
 ### Commandes utiles
@@ -156,6 +181,8 @@ Au premier lancement, MariaDB crée les tables à partir de `database/schema.sql
 docker compose ps                 # état des conteneurs
 docker compose logs -f backend    # journal du backend (erreurs de lecture Modbus…)
 docker compose down               # arrêter (les données sont conservées)
+git pull                          # récupérer une nouvelle version, puis :
+docker compose up -d --build      # la lancer ; la base est mise à jour au démarrage, sans perte de données
 ```
 
 ## Utilisation
@@ -163,10 +190,42 @@ docker compose down               # arrêter (les données sont conservées)
 1. **Configuration** → ajouter un automate : nom, adresse IP, port (502 par défaut), Unit ID.
 2. **Configuration** → ajouter une ou plusieurs variables : automate, nom, adresse de registre,
    type de registre, type de donnée, unité, fréquence (ms). Une variable active est lue automatiquement.
+   Pour en ajouter beaucoup, voir [Importer des variables](#importer-des-variables-csv).
 3. **Tableau de bord** → choisir *Mesures réelles* dans « Source des données ».
    Le mode *Démonstration* affiche des valeurs simulées sans automate.
 4. **Historique** → choisir une variable (ou toutes) et une période, puis **Afficher** ou **Exporter en CSV**.
 5. **Alarmes** → voir les alarmes en cours et passées, les filtrer par variable ou par date, et les **Acquitter**.
+
+### Adresse et équation de conversion
+
+- **Adresse** : `%MW400` (entier 16 bits), `%MD400` (entier 32 bits), `%MF400` (réel 32 bits) ou simplement `400`.
+  Avec un préfixe `%MW`, `%MD` ou `%MF`, le type de registre, le type de donnée et l’ordre des mots se remplissent seuls ;
+  ils restent modifiables.
+- **Équation** : `x` est la valeur brute lue sur l’automate. Autorisé : nombres, `x`, `+ - * /` et parenthèses.
+  Exemple : l’automate envoie `1976` pour 19,76 °C → équation `x / 100`. Vide = valeur brute.
+
+La base garde toujours la valeur brute et la conversion est faite à l’affichage : corriger une équation corrige
+aussi l’affichage des anciennes mesures. Les alarmes déjà enregistrées ne sont pas recalculées.
+
+### Importer des variables (CSV)
+
+**Configuration** → *Importer un fichier CSV* : choisir l’automate, puis le fichier. Le plus simple est de partir du modèle
+proposé sur la page. La première ligne contient les noms des colonnes, dans n’importe quel ordre ; le séparateur est `;` ou `,`.
+
+| Colonne | Contenu |
+|---|---|
+| `nom` (obligatoire) | Nom de la variable |
+| `adresse` (obligatoire) | `%MW400`, `%MD400`, `%MF400` ou `400` |
+| `unite`, `equation` | Comme dans le formulaire |
+| `min`, `max` | Seuils d’alarme |
+| `frequence_ms` | 1000 par défaut, 200 minimum |
+| `historique` | `oui` pour conserver tout l’historique, `non` par défaut |
+| `activee` | `oui` par défaut |
+| `type_registre`, `type_donnees`, `ordre_mots` | Pour remplacer ce qui est déduit de l’adresse |
+
+- S’il y a une erreur, **rien** n’est importé et chaque ligne en erreur est indiquée.
+- Une variable dont l’adresse existe déjà sur l’automate est ignorée, jamais modifiée.
+- 1000 variables maximum par fichier.
 
 ### Seuils et alarmes
 
@@ -246,16 +305,20 @@ Vérifier depuis **Configuration** ou avec `POST /api/modbus/test`.
 
 ## API REST
 
-Toutes les routes sont préfixées par `/api`. Documentation complète : [docs/api.md](docs/api.md).
+Toutes les routes sont préfixées par `/api` et demandent d’être connecté, sauf `/health`, `/auth/login` et `/auth/logout`.
+Les suppressions sont réservées à l’administrateur. Documentation complète : [docs/api.md](docs/api.md).
 
 | Méthode | Route | Rôle |
 |---|---|---|
-| GET | `/health` | État du backend et de la base |
+| GET | `/health` | État du backend et de la base (sans connexion) |
+| POST | `/auth/login`, `/auth/logout` | Se connecter / se déconnecter |
+| GET | `/auth/me` | Utilisateur connecté |
 | GET / POST | `/plcs` | Lister / ajouter des automates |
 | PUT / DELETE | `/plcs/:id` | Modifier / supprimer un automate |
 | GET / POST | `/variables` | Lister / ajouter des variables |
 | GET | `/variables/status` | État de connexion (voyant vert / rouge) |
 | PUT / DELETE | `/variables/:id` | Modifier / supprimer une variable |
+| POST | `/variables/import` | Importer des variables (CSV) |
 | POST | `/modbus/test` | Tester la connexion à un automate |
 | POST | `/modbus/read-value` | Lire et décoder une valeur à la demande |
 | GET | `/measurements/latest` | Dernière mesure de chaque variable |
@@ -278,7 +341,9 @@ npm test
 `npm test` vérifie, sans automate ni base de données :
 
 - le décodage Modbus (int16, uint16, int32, uint32, float32 dans les ordres ABCD, CDAB, BADC, DCBA) ;
-- la validation des variables ;
+- la validation des variables, les équations de conversion et l’import CSV ;
+- le contrôle de la connexion et des rôles ;
+- l’état de connexion des variables et les statistiques de l’historique ;
 - le déclenchement et la fin des alarmes ;
 - le générateur CSV (en-tête, échappement des `;` et `"`, protection contre les formules Excel).
 
@@ -291,16 +356,21 @@ Le fonctionnement complet se teste avec le simulateur (voir plus haut).
 | Problème | Solution |
 |---|---|
 | `/api/health` indique `database: unavailable` | Attendre que `database` soit *healthy* (`docker compose ps`) |
+| Impossible de se connecter après l’installation, ou mot de passe oublié | Créer le compte ou changer son mot de passe avec `create-user.js` (voir [Créer le premier compte](#4-créer-le-premier-compte)) |
+| La valeur affichée est 10 ou 100 fois trop grande | Remplir l’équation de la variable, par exemple `x / 100` |
 | Une variable n’affiche aucune mesure | `docker compose logs backend` : IP, port, Unit ID ou registre incorrect ; vérifier que la variable **et** l’automate sont actifs |
-| Modification de `database/schema.sql` sans effet | Le script ne s’exécute qu’au premier démarrage. En développement uniquement : `docker compose down -v` (**efface toutes les mesures**) |
+| Modification de `database/schema.sql` sans effet | Le script ne s’exécute qu’au premier démarrage. Pour une base existante, ajouter le même changement dans `backend/config/migrate.js`, appliqué à chaque démarrage du backend. En développement uniquement, repartir de zéro : `docker compose down -v` (**efface toutes les données, comptes compris**) |
 | Accents ou « ° » mal affichés dans Excel | Ouvrir le CSV par double-clic (il est encodé en UTF-8 avec BOM) |
 
 ## Sécurité et limites
 
-- Prototype **sans authentification** : à utiliser uniquement sur un réseau local de confiance, **jamais exposé sur Internet**.
+- Connexion obligatoire, avec deux rôles ; les droits sont vérifiés par le serveur. Les mots de passe sont hachés (scrypt)
+  et une session dure 12 heures. Choisir de vrais mots de passe avant d’utiliser l’application sur le réseau de l’usine.
+- L’application est servie en **HTTP**, donc les mots de passe circulent en clair : à utiliser uniquement sur un réseau local
+  de confiance, **jamais exposé sur Internet**.
 - Communication automate en **lecture seule** : aucune écriture de registre n’est possible depuis l’application.
 - Toutes les données reçues par l’API sont validées (IP, ports, registres, types, dates).
-- Les mesures de plus de 7 jours sont supprimées automatiquement (vérification toutes les heures), sauf pour les variables où « Conserver tout l’historique » est coché.
+- Les mesures de plus de 7 jours sont supprimées automatiquement (vérification toutes les heures), sauf pour les variables où « Conserver tout l’historique » est coché. Les alarmes sont conservées sans limite.
 - Chart.js est fourni localement (`frontend/js/chart.umd.min.js`, v4.5.1) : le tableau de bord fonctionne sans Internet.
 - Une connexion TCP est ouverte à chaque lecture : adapté à quelques dizaines de variables, à mutualiser au-delà.
 
