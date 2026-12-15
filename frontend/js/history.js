@@ -27,6 +27,9 @@ let rows = [];
 let averages = new Map(); // moyenne de chaque variable sur la période, pour l'écart
 let page = 0;
 let chart = null;
+let intervals = new Map(); // fréquence d'acquisition de chaque variable (ms)
+let loadId = 0; // seule la dernière recherche lancée s'affiche
+let controller = null;
 
 // Date -> valeur d'un champ datetime-local (heure locale)
 function toLocalInput(date) {
@@ -129,10 +132,46 @@ function applyChartTheme() {
   chart.options.plugins.legend.labels.color = themeColor("--muted");
 }
 
-// Moyenne en trait plein, zone entre min et max de chaque tranche
-function drawChart(variable, from, to) {
+// Périodes sans mesure entre deux tranches : plus de deux tranches et plus de trois
+// cycles d'acquisition sans valeur (une tranche plus courte que la fréquence est souvent vide)
+function findGaps(points, bucketMs, intervalMs) {
+  const limit = Math.max(2 * bucketMs, 3 * (intervalMs || 0));
+  const gaps = [];
+  for (let i = 1; i < points.length; i++) {
+    const before = Date.parse(points[i - 1].t);
+    const after = Date.parse(points[i].t);
+    if (after - before > limit) {
+      gaps.push({ start: before + bucketMs / 2, end: after - bucketMs / 2 });
+    }
+  }
+  return gaps;
+}
+
+function formatDuration(ms) {
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 60) return `${Math.max(1, minutes)} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} h ${String(rest).padStart(2, "0")}` : `${hours} h`;
+}
+
+// Moyenne en trait plein, zone entre min et max de chaque tranche ;
+// la courbe est coupée pendant les périodes sans mesure
+function drawChart(variable, from, to, gaps) {
   const spanMs = to - from;
-  const point = (key) => variable.points.map((p) => ({ x: Date.parse(p.t), y: p[key] }));
+  const point = (key) => {
+    const data = [];
+    let next = 0;
+    for (const p of variable.points) {
+      const x = Date.parse(p.t);
+      while (next < gaps.length && gaps[next].end <= x) {
+        data.push({ x: (gaps[next].start + gaps[next].end) / 2, y: null });
+        next++;
+      }
+      data.push({ x, y: p[key] });
+    }
+    return data;
+  };
   const unit = variable.unit ? ` (${variable.unit})` : "";
 
   if (chart) chart.destroy();
@@ -214,16 +253,31 @@ function renderSummary(summary, from, to) {
   }
 
   if (single) {
-    drawChart(variables[0], from, to);
+    const variable = variables[0];
+    const gaps = findGaps(variable.points, summary.bucket_ms, intervals.get(variable.variable_id));
+    drawChart(variable, from, to, gaps);
     const seconds = summary.bucket_ms / 1000;
     const step =
       seconds < 120
         ? `${Math.round(seconds)} s`
         : `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(seconds / 60)} min`;
-    chartHelp.textContent = `Moyenne par tranche de ${step}, zone claire : minimum et maximum de la tranche.`;
+    let help = `Moyenne par tranche de ${step}, zone claire : minimum et maximum de la tranche.`;
+    if (gaps.length) {
+      const when = (t) => new Date(t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      const listed = gaps
+        .slice(0, 3)
+        .map((g) => `du ${when(g.start)} au ${when(g.end)} (${formatDuration(g.end - g.start)})`)
+        .join(", ");
+      const more = gaps.length > 3 ? ` et ${gaps.length - 3} autre(s)` : "";
+      help += ` Aucune mesure ${listed}${more} : la courbe est coupée.`;
+    }
+    chartHelp.textContent = help;
+    chartHelp.classList.toggle("warn", gaps.length > 0);
   } else if (variables.length === 0) {
+    chartHelp.classList.remove("warn");
     chartHelp.textContent = "Aucune mesure sur cette période.";
   } else {
+    chartHelp.classList.remove("warn");
     chartHelp.textContent = "Choisissez une variable pour afficher sa courbe.";
   }
 }
@@ -282,12 +336,20 @@ async function load() {
     return;
   }
 
+  // Une nouvelle recherche annule la précédente : une réponse lente ne peut
+  // pas remplacer celle de la période choisie ensuite
+  const id = ++loadId;
+  controller?.abort();
+  controller = new AbortController();
+  const { signal } = controller;
+
   showMessage("Chargement…");
   try {
     const [summary, list] = await Promise.all([
-      apiRequest(`/measurements/summary?${buildQuery({ points: CHART_POINTS })}`),
-      apiRequest(`/measurements?${buildQuery({ order: "desc" })}`),
+      apiRequest(`/measurements/summary?${buildQuery({ points: CHART_POINTS })}`, { signal }),
+      apiRequest(`/measurements?${buildQuery({ order: "desc" })}`, { signal }),
     ]);
+    if (id !== loadId) return;
 
     rows = list;
     page = 0;
@@ -303,6 +365,7 @@ async function load() {
           ? "De la plus récente à la plus ancienne."
           : "";
   } catch (error) {
+    if (id !== loadId || error.name === "AbortError") return;
     showMessage(error.message);
   }
 }
@@ -317,6 +380,7 @@ variableSelect.addEventListener("change", load);
 async function loadVariables() {
   try {
     const variables = await apiRequest("/variables");
+    intervals = new Map(variables.map((v) => [v.id, Number(v.interval_ms)]));
     variables.forEach((v) => {
       variableSelect.add(new Option(`${v.name} — ${v.plc_name}`, v.id));
     });

@@ -404,6 +404,10 @@ input[type="checkbox"] {
   color: var(--muted);
   font-size: 13px;
 }
+.chart-help.warn {
+  color: var(--stale);
+  font-weight: 600;
+}
 .data-table .num {
   text-align: right;
   white-space: nowrap;
