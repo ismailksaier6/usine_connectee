@@ -1,5 +1,5 @@
-﻿nom;adresse;unite;equation;frequence_ms;historique
-MesTemp;%MW401;°C;x / 100;1000;oui
-MesHum;%MW403;%;x / 100;1000;oui
-MesVit;%MW405;;;1000;non
-PotConsTemp;%MW400;°C;x / 100;;
+﻿nom;adresse;unite;equation;min;max;frequence_ms;historique
+MesTemp;%MW401;°C;x / 100;15;80;1000;oui
+MesHum;%MW403;%;x / 100;;90;1000;oui
+MesVit;%MW405;;;;;1000;non
+PotConsTemp;%MW400;°C;x / 100;;;;

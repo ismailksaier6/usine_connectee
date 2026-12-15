@@ -42,6 +42,9 @@ CREATE TABLE IF NOT EXISTS variables (
   unit VARCHAR(24) NULL,
   -- Équation de conversion (x = valeur brute), ex. « x / 100 » ; NULL = valeur brute
   formula VARCHAR(100) NULL,
+  -- Seuils d'alarme sur la valeur convertie ; NULL = pas de seuil
+  min_value DOUBLE NULL,
+  max_value DOUBLE NULL,
   interval_ms INT UNSIGNED NOT NULL DEFAULT 1000,
   enabled BOOLEAN NOT NULL DEFAULT TRUE,
   keep_history BOOLEAN NOT NULL DEFAULT FALSE,

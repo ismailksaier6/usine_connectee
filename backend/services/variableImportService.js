@@ -90,6 +90,12 @@ function parseVariablesCSV(text, plcId) {
       if (!Number.isInteger(body.interval_ms)) return fail(`fréquence « ${cell("frequence_ms")} » invalide`);
     }
 
+    for (const [column, key] of [["min", "min_value"], ["max", "max_value"]]) {
+      if (!cell(column)) continue;
+      body[key] = Number(cell(column).replace(",", "."));
+      if (!Number.isFinite(body[key])) return fail(`${column} « ${cell(column)} » invalide`);
+    }
+
     for (const [column, key] of [["activee", "enabled"], ["historique", "keep_history"]]) {
       const raw = normalize(cell(column));
       if (!raw) continue;

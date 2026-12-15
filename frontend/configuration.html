@@ -175,6 +175,16 @@
             </div>
 
             <div class="form-field">
+              <label for="variable-min">Seuil min (alarme en dessous)</label>
+              <input type="number" id="variable-min" step="any" placeholder="Vide = pas de seuil" />
+            </div>
+
+            <div class="form-field">
+              <label for="variable-max">Seuil max (alarme au-dessus)</label>
+              <input type="number" id="variable-max" step="any" placeholder="Vide = pas de seuil" />
+            </div>
+
+            <div class="form-field">
               <label for="interval-ms">Fréquence (ms)</label>
               <input
                 type="number"
@@ -247,6 +257,7 @@
                   <th>Automate</th>
                   <th>Registre</th>
                   <th>Type</th>
+                  <th>Seuils</th>
                   <th>Fréquence</th>
                   <th>État</th>
                   <th>Actions</th>
