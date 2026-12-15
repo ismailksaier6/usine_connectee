@@ -3,6 +3,7 @@ const router = express.Router();
 
 const {
   listVariables,
+  variableStatus,
   createVariable,
   updateVariable,
   deleteVariable,
@@ -11,6 +12,7 @@ const {
 const { requireRole } = require("../middleware/auth");
 
 router.get("/", listVariables);
+router.get("/status", variableStatus);
 router.post("/", createVariable);
 // Corps en texte CSV brut, pas en JSON : la limite JSON générale (20 ko) est trop petite
 router.post("/import", express.text({ type: ["text/csv", "text/plain"], limit: "1mb" }), importVariables);
