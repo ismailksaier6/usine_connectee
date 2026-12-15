@@ -1,0 +1,2 @@
+# Fins de ligne CRLF conservées même dans un fichier téléchargé depuis GitHub : sinon cmd saute des étiquettes
+*.bat -text

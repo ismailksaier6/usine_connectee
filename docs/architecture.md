@@ -38,6 +38,7 @@ Services :
 - `measurementService` : enregistrement et lecture des mesures.
 - `alarmService` : déclenchement, fin, journal et acquittement des alarmes.
 - `authService` : mots de passe (scrypt) et sessions.
+- `userService` : création, rôle, mot de passe et suppression des comptes.
 - `variableImportService` : lecture et vérification du CSV d’import.
 - `csvService` : génération des exports CSV.
 - `retentionService` : supprime toutes les heures les mesures de plus de 7 jours, sauf pour les variables `keep_history`.
@@ -105,6 +106,7 @@ aux bases existantes, à chaque démarrage du backend. Toute modification des ta
 | `configuration.html` | `configuration.js`, `variables.js` | Automates et variables |
 | `history.html` | `history.js` | Courbe, statistiques et mesures d’une période, export CSV |
 | `alarms.html` | `alarms.js` | Journal des alarmes, acquittement |
+| `users.html` | `users.js` | Gestion des comptes (administrateur) |
 
 `api.js` centralise les appels `fetch` vers `/api`. `layout.js`, chargé par toutes les pages, gère le thème et les couleurs adaptées,
 l’utilisateur connecté et le nombre d’alarmes du menu.
