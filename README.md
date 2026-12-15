@@ -107,6 +107,7 @@ Deux fichiers du dossier `installation/` suffisent, à copier sur le nouveau PC 
 - Si le dépôt est privé, se connecter à GitHub avec un compte autorisé quand la fenêtre s’ouvre.
 - Au premier lancement de Docker Desktop, accepter ses conditions d’utilisation.
 - Relancer le deuxième fichier après un redémarrage du PC, ou pour mettre à jour le projet : les données sont conservées.
+- Le serveur utilise toujours la version stable : ce fichier place le dossier sur la branche `main` et la met à jour.
 - La base est vide sur un nouveau PC : automates, variables et comptes ne sont pas copiés depuis l’ancien.
 
 Les étapes ci-dessous font la même chose à la main.

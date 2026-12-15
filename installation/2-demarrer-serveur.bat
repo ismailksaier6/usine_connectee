@@ -5,7 +5,7 @@ setlocal
 title Usine Connectee - 2. Demarrage du serveur
 
 set "DEPOT=https://github.com/ismailksaier6/usine_connectee.git"
-set "BRANCHE=develop"
+set "BRANCHE=main"
 set "DOSSIER=%USERPROFILE%\usine_connectee"
 set "SITE=http://localhost:8081"
 
@@ -41,7 +41,12 @@ cd /d "%DOSSIER%" || goto fin
 goto configuration
 :mise_a_jour
 cd /d "%DOSSIER%" || goto fin
-git pull --ff-only || echo ATTENTION : pas de mise a jour, la version deja presente est utilisee.
+if "%~1"=="a_jour" goto configuration
+rem La mise a jour peut remplacer ce fichier pendant son execution : on relance donc la nouvelle version
+(
+  git fetch origin %BRANCHE% && git switch %BRANCHE% && git merge --ff-only origin/%BRANCHE% || echo ATTENTION : pas de mise a jour, la version deja presente est utilisee.
+  "%~f0" a_jour
+)
 
 :configuration
 echo.
