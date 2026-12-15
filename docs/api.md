@@ -1,12 +1,14 @@
 # API REST
 
 Base : `http://IP_DU_SERVEUR:8081/api` (Nginx relaie `/api` vers le backend, port interne 3000).
-Corps et réponses en JSON (sauf l’export CSV). Les erreurs ont la forme `{ "error": "message" }`.
+Corps et réponses en JSON (sauf l’import et l’export CSV). Les erreurs ont la forme `{ "error": "message" }`.
 
 | Code | Signification |
 |---|---|
 | 200 / 201 | Succès / création |
 | 400 | Données invalides (le message précise le champ) |
+| 401 | Connexion requise (pas connecté ou session expirée), ou identifiants incorrects |
+| 403 | Action réservée à l’administrateur |
 | 404 | Ressource introuvable |
 | 409 | Suppression refusée : des données y sont liées |
 | 413 | Export trop volumineux |
@@ -21,6 +23,34 @@ Corps et réponses en JSON (sauf l’export CSV). Les erreurs ont la forme `{ "e
 { "status": "ok", "database": "connected" }
 ```
 `503` avec `"database": "unavailable"` si MariaDB ne répond pas.
+
+---
+
+## Connexion — `/auth`
+
+Toutes les routes demandent d’être connecté, sauf `GET /health`, `POST /auth/login` et `POST /auth/logout`.
+La session est un cookie `session` (`HttpOnly`, 12 heures), envoyé automatiquement par le navigateur.
+
+| Rôle | Droits |
+|---|---|
+| `operator` | Tout consulter, ajouter, modifier, importer, acquitter les alarmes |
+| `admin` | Les mêmes, et supprimer automates et variables |
+
+- `POST /auth/login` → `200` avec l’utilisateur et le cookie ; `401` si l’identifiant ou le mot de passe est incorrect.
+  ```json
+  { "username": "admin", "password": "…" }
+  ```
+- `POST /auth/logout` → termine la session.
+- `GET /auth/me` → `{ "id": 1, "username": "admin", "role": "admin" }`.
+
+Avec `curl`, garder le cookie dans un fichier :
+
+```bash
+curl -c cookies.txt -H "Content-Type: application/json" -d '{"username":"admin","password":"…"}' http://localhost:8081/api/auth/login
+curl -b cookies.txt http://localhost:8081/api/variables
+```
+
+Les comptes se créent avec `backend/scripts/create-user.js` (voir le README), pas par l’API.
 
 ---
 
@@ -39,7 +69,7 @@ Corps et réponses en JSON (sauf l’export CSV). Les erreurs ont la forme `{ "e
   { "name": "Automate_Labo", "ip_address": "192.168.1.100", "port": 502, "unit_id": 1 }
   ```
 - `PUT /plcs/:id` → modifie l’automate (mêmes champs).
-- `DELETE /plcs/:id` → `409` si des variables lui sont associées.
+- `DELETE /plcs/:id` (administrateur) → `409` si des variables lui sont associées.
 
 ---
 
@@ -54,6 +84,8 @@ Corps et réponses en JSON (sauf l’export CSV). Les erreurs ont la forme `{ "e
 | `data_type` | texte | `int16`, `uint16` (défaut), `int32`, `uint32`, `float32` |
 | `word_order` | texte | `ABCD` (défaut), `CDAB`, `BADC`, `DCBA` — types 32 bits |
 | `unit` | texte | 24 caractères max |
+| `formula` | texte ou `null` | équation de conversion, `x` = valeur brute, 100 caractères max, ex. `x / 100` ; défaut `null` (valeur brute) |
+| `min_value` / `max_value` | nombre ou `null` | seuils d’alarme, comparés à la valeur après équation ; `min_value` < `max_value` ; défaut `null` (pas de seuil) |
 | `interval_ms` | entier | fréquence de lecture, ≥ 200, défaut 1000 |
 | `enabled` | booléen | variable lue ou non, défaut `true` |
 | `keep_history` | booléen | `true` : mesures conservées sans limite ; `false` : supprimées après 7 jours, défaut `false` |
@@ -79,7 +111,20 @@ il repart de `pending` au redémarrage du backend.
   { "plc_id": 1, "name": "Température four", "register_address": 100, "unit": "°C", "interval_ms": 1000 }
   ```
 - `PUT /variables/:id` → modifie la variable ; pris en compte par l’acquisition en moins de 5 s.
-- `DELETE /variables/:id` → `409` si la variable a des mesures (la désactiver à la place).
+- `DELETE /variables/:id` (administrateur) → `409` si la variable a des mesures ou des alarmes, avec leur nombre
+  (`measurements`, `alarms`). `DELETE /variables/:id?withHistory=true` supprime aussi cet historique, définitivement.
+
+### `POST /variables/import?plcId=1`
+Ajoute les variables d’un fichier CSV (`Content-Type: text/csv`, 1 Mo et 1000 variables max). Colonnes : voir le README.
+
+- `201` → `skipped` : lignes ignorées, car leur adresse existe déjà sur l’automate.
+  ```json
+  { "imported": 12, "skipped": [{ "line": 4, "name": "MesTemp", "register_address": 401 }] }
+  ```
+- `400` si une ligne est invalide : rien n’est importé.
+  ```json
+  { "error": "Fichier refusé, aucune variable importée", "errors": ["Ligne 3 : adresse « abc » invalide (ex. %MW400 ou 400)"] }
+  ```
 
 ---
 
@@ -101,7 +146,8 @@ Réponse : `{ "success": true, ... }` ou `{ "success": false, "message": "..." }
 ## Mesures — `/measurements`
 
 Une mesure : `{ "variable_id": 6, "value": 25, "recorded_at": "2026-11-28T18:50:53.666Z" }`
-(dates en UTC, format ISO 8601).
+(dates en UTC, format ISO 8601). `value` est la valeur après l’équation de la variable, `null` si elle est
+incalculable (division par 0) ; la base garde la valeur brute.
 
 ### `GET /measurements/latest`
 Dernière mesure de chaque variable ayant au moins une mesure. Utilisée par le tableau de bord.
@@ -144,3 +190,40 @@ date_utc;variable_id;variable;valeur;unite
 ```
 
 UTF-8 avec BOM et séparateur `;` pour une ouverture directe dans Excel.
+
+---
+
+## Alarmes — `/alarms`
+
+Une alarme est créée par l’acquisition quand la valeur convertie d’une variable passe strictement sous `min_value`
+ou au-dessus de `max_value`. Elle se termine après 10 s de suite dans la plage. Une variable a au plus une alarme en cours.
+
+### `GET /alarms?state=open&variableId=6&from=…&to=…`
+Journal des alarmes, 500 lignes max : en cours d’abord, puis à acquitter, puis les plus récentes.
+
+- `state` : `all` (défaut) ou `open` (en cours **ou** pas encore acquittées).
+- `variableId`, `from`, `to` : facultatifs ; les dates (ISO) filtrent sur le début de l’alarme.
+
+```json
+[
+  {
+    "id": 12, "variable_id": 6, "variable_name": "Température four", "unit": "°C",
+    "min_value": 20, "max_value": 80,
+    "kind": "max", "limit_value": 80, "worst_value": 85.2,
+    "started_at": "2026-12-15T08:14:45.599Z", "ended_at": null,
+    "acknowledged_at": null, "acknowledged_by_name": null
+  }
+]
+```
+
+`kind` : seuil dépassé (`min` ou `max`). `limit_value` : ce seuil au début de l’alarme ; `min_value` / `max_value` :
+seuils actuels de la variable. `worst_value` : valeur la plus éloignée du seuil. `ended_at` à `null` : alarme en cours.
+
+### `GET /alarms/summary`
+```json
+{ "active": 1, "unacknowledged": 3 }
+```
+
+### `POST /alarms/:id/acknowledge`
+Acquitte l’alarme au nom de l’utilisateur connecté (administrateur ou opérateur).
+`404` si elle n’existe pas ou a déjà été acquittée.
