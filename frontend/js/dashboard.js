@@ -144,6 +144,15 @@ function createVariableCard(variable) {
           pointRadius: 0,
           borderWidth: 2,
         },
+        // Seuils : lignes horizontales en pointillés, absentes si le seuil est vide
+        ...["Min", "Max"].map((label) => ({
+          label,
+          data: [],
+          fill: false,
+          pointRadius: 0,
+          borderWidth: 1.5,
+          borderDash: [6, 4],
+        })),
       ],
     },
     options: {
@@ -169,9 +178,12 @@ function applyChartTheme(chart) {
   const css = getComputedStyle(document.documentElement);
   const color = (name) => css.getPropertyValue(name).trim();
 
-  const dataset = chart.data.datasets[0];
+  const [dataset, ...limits] = chart.data.datasets;
   dataset.borderColor = color("--chart-line");
   dataset.backgroundColor = color("--chart-fill");
+  limits.forEach((limit) => {
+    limit.borderColor = color("--fault");
+  });
 
   for (const axis of Object.values(chart.options.scales)) {
     axis.grid = { color: color("--chart-grid") };
@@ -202,7 +214,10 @@ function updateCard(variable, points, statusText, latest = null, state = statusS
   if (!card) return;
 
   card.chart.data.labels = points.map((p) => p.time);
-  card.chart.data.datasets[0].data = points.map((p) => p.value);
+  const [measures, min, max] = card.chart.data.datasets;
+  measures.data = points.map((p) => p.value);
+  min.data = points.map(() => variable.min_value);
+  max.data = points.map(() => variable.max_value);
   card.chart.update();
 
   if (latest === null) {
