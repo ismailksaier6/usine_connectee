@@ -21,7 +21,9 @@ const STATEMENTS = [
   `ALTER TABLE variables
      ADD COLUMN IF NOT EXISTS keep_history BOOLEAN NOT NULL DEFAULT FALSE AFTER enabled,
      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER created_at,
-     ADD COLUMN IF NOT EXISTS formula VARCHAR(100) NULL AFTER unit`,
+     ADD COLUMN IF NOT EXISTS formula VARCHAR(100) NULL AFTER unit,
+     ADD COLUMN IF NOT EXISTS min_value DOUBLE NULL AFTER formula,
+     ADD COLUMN IF NOT EXISTS max_value DOUBLE NULL AFTER min_value`,
 
   // Auteur de la création et de la dernière modification ; NULL = inconnu (données d'avant les comptes)
   ...["plcs", "variables"].map(
@@ -31,6 +33,23 @@ const STATEMENTS = [
        ADD CONSTRAINT fk_${table}_created_by FOREIGN KEY IF NOT EXISTS (created_by) REFERENCES users(id) ON DELETE SET NULL,
        ADD CONSTRAINT fk_${table}_updated_by FOREIGN KEY IF NOT EXISTS (updated_by) REFERENCES users(id) ON DELETE SET NULL`
   ),
+
+  // Journal des alarmes (valeur hors des seuils min / max d'une variable)
+  `CREATE TABLE IF NOT EXISTS alarms (
+     id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+     variable_id INT UNSIGNED NOT NULL,
+     kind ENUM('min','max') NOT NULL,
+     limit_value DOUBLE NOT NULL,
+     started_at DATETIME(3) NOT NULL,
+     ended_at DATETIME(3) NULL,
+     worst_value DOUBLE NOT NULL,
+     acknowledged_at DATETIME(3) NULL,
+     acknowledged_by INT UNSIGNED NULL,
+     CONSTRAINT fk_alarm_variable FOREIGN KEY (variable_id) REFERENCES variables(id) ON DELETE CASCADE,
+     CONSTRAINT fk_alarm_ack_user FOREIGN KEY (acknowledged_by) REFERENCES users(id) ON DELETE SET NULL,
+     INDEX idx_alarm_open (ended_at, acknowledged_at),
+     INDEX idx_alarm_variable_time (variable_id, started_at)
+   ) ENGINE=InnoDB`,
 ];
 
 async function migrate() {

@@ -68,3 +68,15 @@ test("parseVariablesCSV : en-tête incomplet ou fichier vide", () => {
   assert.match(parseVariablesCSV("nom;unite\nA;°C\n", 1).errors[0], /« adresse » manquante/);
   assert.match(parseVariablesCSV("nom;adresse\n\n", 1).errors[0], /Aucune variable/);
 });
+
+test("parseVariablesCSV : colonnes min et max, virgule décimale acceptée", () => {
+  const { rows, errors } = parseVariablesCSV("nom;adresse;min;max\nA;%MW1;20;80,5\nB;%MW2;;\nC;%MW3;-5;\n", 1);
+  assert.deepStrictEqual(errors, []);
+  assert.deepStrictEqual(rows.map((r) => [r.value.min_value, r.value.max_value]), [[20, 80.5], [null, null], [-5, null]]);
+});
+
+test("parseVariablesCSV : seuil illisible refusé avec sa ligne", () => {
+  const { errors } = parseVariablesCSV("nom;adresse;min;max\nA;%MW1;abc;\nB;%MW2;90;10\n", 1);
+  assert.match(errors[0], /^Ligne 2 : min « abc » invalide/);
+  assert.match(errors[1], /^Ligne 3 : Le seuil min doit être inférieur au max/);
+});

@@ -564,7 +564,7 @@ button[type="submit"]:hover {
 /* Bandeau de compteurs, comme une ligne d'instruments */
 .dashboard-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   margin-bottom: 24px;
   border: 1px solid var(--rule);
   background: var(--panel);
@@ -702,6 +702,34 @@ button[type="submit"]:hover {
 .monitor-card[data-state="stale"] { --state: var(--stale); }
 .monitor-card[data-state="fault"] { --state: var(--fault); }
 .monitor-card[data-state="demo"] { --state: var(--demo); }
+.monitor-card[data-state="alarm-pending"] { --state: var(--stale); }
+.monitor-card[data-state="alarm"] {
+  --state: var(--fault);
+  border-color: var(--fault);
+  box-shadow: 0 0 0 2px var(--fault);
+}
+
+#alarm-card[data-active="true"] p {
+  color: var(--fault);
+}
+
+.alarm-active {
+  color: var(--fault);
+}
+
+.alarm-unacknowledged {
+  font-weight: 600;
+}
+
+.alarm-badge {
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: #c4312b;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
 
 .monitor-plc {
   padding-top: 10px;
@@ -745,7 +773,7 @@ button[type="submit"]:hover {
 /* ---------- Petits écrans ---------- */
 
 /* Le bloc utilisateur élargit la barre : la navigation passe en 2e ligne plus tôt */
-@media (max-width: 1180px) {
+@media (max-width: 1320px) {
   header {
     flex-wrap: wrap;
     gap: 0 16px;

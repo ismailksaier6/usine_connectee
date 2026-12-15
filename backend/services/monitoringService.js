@@ -1,6 +1,8 @@
 const pool = require("../config/database");
 const { readAndDecodeRegister } = require("./modbusService");
 const { saveMeasurement } = require("./measurementService");
+const { processReading } = require("./alarmService");
+const { applyFormula } = require("../utils/formula");
 
 // Relecture de la configuration : les changements sont pris en compte sans redémarrage
 const SYNC_INTERVAL_MS = 5000;
@@ -13,7 +15,8 @@ let syncTimer = null;
 async function loadActiveVariables() {
   return pool.query(`
     SELECT v.id, v.register_address, v.register_type, v.data_type,
-           v.word_order, v.interval_ms, p.ip_address, p.port, p.unit_id
+           v.word_order, v.interval_ms, v.formula, v.min_value, v.max_value,
+           p.ip_address, p.port, p.unit_id
     FROM variables v
     JOIN plcs p ON p.id = v.plc_id
     WHERE v.enabled = TRUE AND p.enabled = TRUE
@@ -43,6 +46,8 @@ async function readOnce(variable, task) {
     await saveMeasurement(variable.id, result.value);
     task.lastResult = "ok";
     task.lastReadAt = new Date();
+    // Seuils comparés à la valeur affichée, donc après l'équation
+    await processReading(variable, applyFormula(variable.formula, result.value));
 
     if (task.lastError) {
       console.log(`Variable ${variable.id} : lecture rétablie`);

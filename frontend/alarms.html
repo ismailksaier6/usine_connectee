@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Alarmes — Usine Connectée</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/layout.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>SI de l'Usine Connectée</h1>
+      <nav>
+        <a href="index.html">Tableau de bord</a>
+        <a href="configuration.html">Configuration</a>
+        <a href="history.html">Historique</a>
+        <a href="alarms.html">Alarmes <span class="alarm-badge" hidden></span></a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="page-heading">
+        <h2>Alarmes</h2>
+      </div>
+
+      <section class="panel">
+        <h3 class="panel-title">Journal des alarmes</h3>
+
+        <div class="panel-body">
+          <form id="alarm-form" class="history-form">
+            <div class="form-field">
+              <label for="alarm-variable">Variable</label>
+              <select id="alarm-variable">
+                <option value="">Toutes les variables</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="alarm-from">Début entre le</label>
+              <input type="datetime-local" id="alarm-from" />
+            </div>
+
+            <div class="form-field">
+              <label for="alarm-to">et le</label>
+              <input type="datetime-local" id="alarm-to" />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit">Filtrer</button>
+              <button type="reset">Effacer</button>
+            </div>
+          </form>
+
+          <p id="alarm-message" role="status"></p>
+
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Variable</th>
+                  <th>Seuil dépassé</th>
+                  <th>Pire valeur</th>
+                  <th>Début</th>
+                  <th>Fin</th>
+                  <th>Acquittement</th>
+                </tr>
+              </thead>
+              <tbody id="alarm-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/alarms.js"></script>
+  </body>
+</html>

@@ -88,6 +88,18 @@ async function loadVariablePLCs() {
   }
 }
 
+// Seuils : vide = pas de seuil (null), sinon un nombre dans l'unité affichée
+const toLimit = (value) => (value === "" || value === null || value === undefined ? null : Number(value));
+
+function limitsText(variable) {
+  const min = toLimit(variable.min_value);
+  const max = toLimit(variable.max_value);
+  if (min === null && max === null) return "—";
+  if (min === null) return `≤ ${max}`;
+  if (max === null) return `≥ ${min}`;
+  return `${min} → ${max}`;
+}
+
 // Récupérer les informations du formulaire
 function getVariableFormData() {
   return {
@@ -99,6 +111,8 @@ function getVariableFormData() {
     word_order: document.getElementById("word-order").value,
     unit: document.getElementById("variable-unit").value.trim(),
     formula: document.getElementById("variable-formula").value.trim(),
+    min_value: toLimit(document.getElementById("variable-min").value),
+    max_value: toLimit(document.getElementById("variable-max").value),
     interval_ms: Number(document.getElementById("interval-ms").value),
     enabled: document.getElementById("variable-enabled").checked,
     keep_history: document.getElementById("variable-keep-history").checked,
@@ -125,7 +139,7 @@ async function loadVariables() {
     if (variables.length === 0) {
       const row = variableList.insertRow();
       const cell = row.insertCell();
-      cell.colSpan = 8;
+      cell.colSpan = 9;
       cell.textContent = "Aucune variable enregistrée.";
       return;
     }
@@ -138,6 +152,7 @@ async function loadVariables() {
         variable.plc_name,
         variable.register_address,
         variable.data_type,
+        limitsText(variable),
         `${variable.interval_ms} ms`,
         (Number(variable.enabled) === 1 ? "Activée" : "Désactivée") +
           (Number(variable.keep_history) === 1 ? " · historique conservé" : ""),
@@ -197,6 +212,8 @@ function editVariable(id) {
   document.getElementById("word-order").value = variable.word_order;
   document.getElementById("variable-unit").value = variable.unit || "";
   document.getElementById("variable-formula").value = variable.formula || "";
+  document.getElementById("variable-min").value = variable.min_value ?? "";
+  document.getElementById("variable-max").value = variable.max_value ?? "";
   document.getElementById("interval-ms").value = variable.interval_ms;
   document.getElementById("variable-enabled").checked =
     Number(variable.enabled) === 1;
@@ -223,6 +240,8 @@ async function toggleVariable(variable) {
       word_order: variable.word_order,
       unit: variable.unit || "",
       formula: variable.formula || "",
+      min_value: toLimit(variable.min_value),
+      max_value: toLimit(variable.max_value),
       interval_ms: variable.interval_ms,
       enabled: Number(variable.enabled) !== 1,
       keep_history: Number(variable.keep_history) === 1,
@@ -247,12 +266,13 @@ async function deleteVariable(id) {
     try {
       await variableAPI.delete(id);
     } catch (error) {
-      const count = error.data?.measurements;
-      if (error.status !== 409 || !count) throw error;
+      if (error.status !== 409 || !error.data) throw error;
+      const { measurements = 0, alarms = 0 } = error.data;
 
       const name = variables.find((v) => v.id === id)?.name || "Cette variable";
       const confirmed = confirm(
-        `${name} a ${count.toLocaleString("fr-FR")} mesure${count > 1 ? "s" : ""} enregistrée${count > 1 ? "s" : ""}.\n\n` +
+        `${name} a un historique : mesures : ${measurements.toLocaleString("fr-FR")}, ` +
+          `alarmes : ${alarms.toLocaleString("fr-FR")}.\n\n` +
           "Supprimer aussi tout son historique ? Cette action est définitive.\n" +
           "(Pour garder l'historique, annulez et utilisez « Désactiver ».)",
       );
