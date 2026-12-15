@@ -369,6 +369,59 @@ input[type="checkbox"] {
   align-items: end;
 }
 
+/* Raccourcis de période de l'historique */
+.period-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.period-presets span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.period-presets button {
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.period-presets button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+/* Courbe de l'historique */
+.history-chart {
+  position: relative;
+  height: 320px;
+}
+.history-chart[hidden] {
+  display: none;
+}
+.chart-help,
+.table-info {
+  margin: 8px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.data-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+.pager[hidden] {
+  display: none;
+}
+.pager span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .form-actions {
   display: flex;
   gap: 10px;
@@ -684,6 +737,10 @@ button[type="submit"]:hover {
 @media (max-width: 860px) {
   main {
     padding: 20px 16px 40px;
+  }
+
+  .history-chart {
+    height: 240px;
   }
 
   .plc-form,
