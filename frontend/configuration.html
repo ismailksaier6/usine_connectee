@@ -18,6 +18,7 @@
         <a href="index.html">Tableau de bord</a>
         <a href="configuration.html">Configuration</a>
         <a href="history.html">Historique</a>
+        <a href="alarms.html">Alarmes <span class="alarm-badge" hidden></span></a>
       </nav>
     </header>
 
@@ -30,6 +31,11 @@
         <h3 class="panel-title">Automates</h3>
 
         <div class="panel-body">
+          <p class="readonly-note">
+            En tant qu'opérateur, vous pouvez ajouter et modifier des automates et des variables.
+            La suppression est réservée au modérateur et à l'administrateur.
+          </p>
+
           <h4 id="form-title">Ajouter un automate</h4>
 
           <form id="plc-form" class="plc-form">
@@ -116,10 +122,9 @@
             <div class="form-field">
               <label for="register-address">Adresse du registre</label>
               <input
-                type="number"
+                type="text"
                 id="register-address"
-                min="0"
-                max="65535"
+                placeholder="Ex : %MW400, %MD400, %MF400 ou 400"
                 required
               />
             </div>
@@ -136,7 +141,7 @@
               <label for="data-type">Type de données</label>
               <select id="data-type">
                 <option value="uint16">UINT16</option>
-                <option value="int16">INT16</option>
+                <option value="int16" selected>INT16</option>
                 <option value="uint32">UINT32</option>
                 <option value="int32">INT32</option>
                 <option value="float32">FLOAT32</option>
@@ -161,6 +166,28 @@
                 maxlength="24"
                 placeholder="Ex : °C, bar, rpm"
               />
+            </div>
+
+            <div class="form-field">
+              <label for="variable-formula">Équation de conversion</label>
+              <input
+                type="text"
+                id="variable-formula"
+                maxlength="100"
+                placeholder="Ex : x / 100 (x = valeur brute)"
+                aria-describedby="variable-formula-help"
+              />
+              <small id="variable-formula-help">Vide = valeur brute. Autorisé : nombres, x, + − × / et parenthèses.</small>
+            </div>
+
+            <div class="form-field">
+              <label for="variable-min">Seuil min (alarme en dessous)</label>
+              <input type="number" id="variable-min" step="any" placeholder="Vide = pas de seuil" />
+            </div>
+
+            <div class="form-field">
+              <label for="variable-max">Seuil max (alarme au-dessus)</label>
+              <input type="number" id="variable-max" step="any" placeholder="Vide = pas de seuil" />
             </div>
 
             <div class="form-field">
@@ -198,6 +225,35 @@
 
           <p id="variable-message" role="status"></p>
 
+          <h4>Importer un fichier CSV</h4>
+
+          <form id="import-form" class="import-form">
+            <div class="form-field">
+              <label for="import-plc">Automate</label>
+              <select id="import-plc" required>
+                <option value="">Sélectionner un automate</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="import-file">Fichier (.csv, séparateur « ; »)</label>
+              <input type="file" id="import-file" accept=".csv,text/csv" required />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="import-submit">Importer</button>
+            </div>
+          </form>
+
+          <p class="import-help">
+            Colonnes obligatoires : <code>nom</code> et <code>adresse</code> (ex. %MW401).
+            Facultatives : <code>min</code> et <code>max</code> (seuils d'alarme), et les autres colonnes du modèle.
+            Une adresse déjà présente sur l'automate est ignorée.
+            <a href="modele-variables.csv" download>Télécharger le modèle</a>
+          </p>
+
+          <div id="import-result" role="status"></div>
+
           <h4>Variables enregistrées</h4>
 
           <div class="table-container">
@@ -208,9 +264,11 @@
                   <th>Automate</th>
                   <th>Registre</th>
                   <th>Type</th>
+                  <th>Seuils</th>
                   <th>Fréquence</th>
                   <th>État</th>
                   <th>Actions</th>
+                  <th>Connexion</th>
                 </tr>
               </thead>
               <tbody id="variable-list"></tbody>

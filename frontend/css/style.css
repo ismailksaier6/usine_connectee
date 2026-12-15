@@ -1,6 +1,7 @@
 /* ==========================================================
    SI de l'Usine Connectée — style « pupitre de commande »
    Thème clair par défaut, thème sombre via [data-theme="dark"]
+   Couleurs adaptées au daltonisme via [data-colors="adapted"], en clair et en sombre
    ========================================================== */
 
 :root {
@@ -26,6 +27,7 @@
   --stale: #a85f00;
   --fault: #c4312b;
   --demo: #1f5f8b;
+  --badge: #c4312b;
   --chart-line: #1f5f8b;
   --chart-fill: rgba(31, 95, 139, 0.12);
   --chart-grid: #d5dce1;
@@ -64,6 +66,20 @@
   --chart-grid: #2a3845;
 
   color-scheme: dark;
+}
+
+/* Bleu / jaune / orange : restent distincts quand le vert et le rouge se confondent */
+:root[data-colors="adapted"] {
+  --ok: #0067b1;
+  --stale: #875e00;
+  --fault: #8f2d00;
+  --badge: #b84300;
+}
+
+:root[data-theme="dark"][data-colors="adapted"] {
+  --ok: #5aa9ff;
+  --stale: #ffe07a;
+  --fault: #ff7a29;
 }
 
 /* ---------- Base ---------- */
@@ -168,6 +184,7 @@ header nav a[aria-current="page"] {
   color: var(--bar-muted);
   font: inherit;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -176,7 +193,11 @@ header nav a[aria-current="page"] {
   color: var(--bar-ink);
 }
 
-/* Interrupteur : position droite = mode sombre */
+.theme-toggle + .theme-toggle {
+  margin-left: 0;
+}
+
+/* Interrupteur : position droite = activé */
 .theme-toggle::before {
   content: "";
   width: 34px;
@@ -189,6 +210,303 @@ header nav a[aria-current="page"] {
 .theme-toggle[aria-pressed="true"]::before {
   background: var(--accent)
     radial-gradient(circle at 25px 9px, var(--bar) 6px, transparent 7px);
+}
+
+/* Utilisateur connecté, à droite de l'interrupteur de thème */
+.session {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--bar-muted);
+  white-space: nowrap;
+}
+
+.session button {
+  border-color: var(--bar-muted);
+  background: none;
+  color: var(--bar-ink);
+}
+
+.session button:hover {
+  background: var(--titlebar);
+}
+
+/* Actions selon le rôle (le serveur refuse aussi) :
+   .editor-only pour modérateur et administrateur, .admin-only pour l'administrateur */
+html:not([data-role="admin"]) .admin-only,
+html:not([data-role="admin"]):not([data-role="moderator"]) .editor-only {
+  display: none;
+}
+.readonly-note {
+  display: none;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--demo);
+  background: color-mix(in srgb, var(--demo) 10%, transparent);
+}
+html[data-role="operator"] .readonly-note {
+  display: block;
+}
+/* Opérateur : pas de formulaire, donc pas de place réservée à leurs messages */
+html[data-role="operator"] .panel-body > [role="status"]:empty {
+  display: none;
+}
+html[data-role="operator"] .panel-body > .readonly-note + h4 {
+  margin-top: 0;
+}
+
+/* ---------- Connexion ---------- */
+
+.login-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.login-page main {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: 100%;
+  max-width: none;
+  padding: 40px 20px;
+  background-image:
+    linear-gradient(rgba(128, 128, 128, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(128, 128, 128, 0.12) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.login-shell {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  max-width: 860px;
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+}
+
+/* Volet de présentation */
+.login-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 36px 32px;
+  border-right: 1px solid var(--rule);
+  background: linear-gradient(160deg, var(--titlebar), var(--bar));
+  color: var(--titlebar-ink);
+}
+
+.login-tag {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.login-intro h2 {
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.login-intro p {
+  color: var(--bar-muted);
+}
+
+.login-features {
+  display: grid;
+  gap: 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.login-features li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-features svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 3px;
+  background: rgba(245, 184, 0, 0.15);
+  color: var(--accent);
+}
+
+.login-page svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Formulaire */
+.login-shell .login-panel {
+  margin: 0;
+  border: 0;
+}
+
+.login-panel .panel-body {
+  padding: 24px 28px 28px;
+}
+
+.login-sub {
+  margin-bottom: 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.login-form {
+  display: grid;
+  gap: 16px;
+}
+
+.input-icon {
+  position: relative;
+}
+
+.input-icon > svg {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.login-form .form-field input {
+  width: 100%;
+  height: 42px;
+  padding: 0 42px 0 38px;
+}
+
+.login-form .form-field input:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(245, 184, 0, 0.25);
+}
+
+.login-form .form-field input[aria-invalid="true"] {
+  border-color: var(--fault);
+}
+
+.login-form .field-error {
+  color: var(--fault);
+  font-size: 13px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  transform: translateY(-50%);
+}
+
+.password-toggle:hover {
+  background: none;
+  color: var(--ink);
+}
+
+.password-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.login-form button[type="submit"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  margin-top: 4px;
+  font-size: 16px;
+}
+
+.login-form button[type="submit"]:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.loading .spinner {
+  display: block;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+#login-message:empty {
+  display: none;
+}
+
+#login-message.login-error {
+  padding: 8px 12px;
+  border-left: 3px solid var(--fault);
+  color: var(--fault);
+  font-weight: 500;
+}
+
+.login-help {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule-soft);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.login-footer {
+  padding: 12px 28px;
+  background: var(--bar);
+  color: var(--bar-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .login-shell {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+  }
+
+  .login-intro {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
 }
 
 /* ---------- Mise en page ---------- */
@@ -256,6 +574,11 @@ label {
   font-size: 13px;
 }
 
+.form-field small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 input,
 select {
   font: inherit;
@@ -302,6 +625,71 @@ input[type="checkbox"] {
   align-items: end;
 }
 
+.import-form {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.import-help {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#import-result ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+/* Gestion des utilisateurs */
+.user-form {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1.2fr auto;
+  gap: 14px;
+  align-items: start;
+}
+.user-form .form-actions {
+  padding-top: 23px;
+}
+.role-select {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--field);
+}
+.role-select:disabled {
+  opacity: 0.7;
+}
+.roles-table td:not(:first-child),
+.roles-table th:not(:first-child) {
+  text-align: center;
+  white-space: nowrap;
+}
+.roles-table td.no {
+  color: var(--muted);
+}
+.password-dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  color: var(--ink);
+}
+.password-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.password-dialog h3 {
+  margin-bottom: 14px;
+  font-size: 18px;
+}
+.dialog-help {
+  margin: 10px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
 .history-form {
   display: grid;
   grid-template-columns: 2fr 1.2fr 1.2fr auto;
@@ -309,6 +697,63 @@ input[type="checkbox"] {
   align-items: end;
 }
 
+/* Raccourcis de période de l'historique */
+.period-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.period-presets span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.period-presets button {
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.period-presets button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+/* Courbe de l'historique */
+.history-chart {
+  position: relative;
+  height: 320px;
+}
+.history-chart[hidden] {
+  display: none;
+}
+.chart-help,
+.table-info {
+  margin: 8px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.chart-help.warn {
+  color: var(--stale);
+  font-weight: 600;
+}
+.data-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+.pager[hidden] {
+  display: none;
+}
+.pager span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .form-actions {
   display: flex;
   gap: 10px;
@@ -397,6 +842,51 @@ button[type="submit"]:hover {
   margin-left: 6px;
 }
 
+/* Voyant de connexion d'une variable (tableau de Configuration) */
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--state, var(--muted)) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--state, var(--muted)) 14%, transparent);
+  color: var(--state, var(--muted));
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Voyants : la forme indique l'état autant que la couleur.
+   Anneau = pas de lecture réelle, rond = OK, triangle = à surveiller, carré = défaut ou alarme */
+.connection::before,
+.monitor-card h4::after {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--dot, var(--state, var(--muted)));
+  border-radius: 50%;
+}
+.connection[data-state="connected"]::before,
+.monitor-card[data-state="ok"] h4::after {
+  background: var(--dot, var(--state));
+}
+.connection[data-state="pending"]::before,
+.monitor-card:is([data-state="stale"], [data-state="alarm-pending"]) h4::after {
+  border-radius: 0;
+  background: var(--dot, var(--state));
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.connection[data-state="disconnected"]::before,
+.monitor-card:is([data-state="fault"], [data-state="alarm"]) h4::after {
+  border-radius: 0;
+  background: var(--dot, var(--state));
+}
+.connection[data-state="connected"] { --state: var(--ok); }
+.connection[data-state="disconnected"] { --state: var(--fault); }
+.connection[data-state="pending"] { --state: var(--stale); }
+
 /* ---------- Tableau de bord ---------- */
 
 .dashboard-controls {
@@ -422,7 +912,7 @@ button[type="submit"]:hover {
 /* Bandeau de compteurs, comme une ligne d'instruments */
 .dashboard-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   margin-bottom: 24px;
   border: 1px solid var(--rule);
   background: var(--panel);
@@ -546,20 +1036,45 @@ button[type="submit"]:hover {
   font-weight: 600;
 }
 
+/* Éclairci : la barre de titre est sombre dans les deux thèmes */
 .monitor-card h4::after {
-  content: "";
-  flex: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--state, var(--muted));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state, var(--muted)) 30%, transparent);
+  --dot: color-mix(in srgb, var(--state, var(--muted)) 55%, white);
+  width: 14px;
+  height: 14px;
 }
 
 .monitor-card[data-state="ok"] { --state: var(--ok); }
 .monitor-card[data-state="stale"] { --state: var(--stale); }
 .monitor-card[data-state="fault"] { --state: var(--fault); }
 .monitor-card[data-state="demo"] { --state: var(--demo); }
+.monitor-card[data-state="alarm-pending"] { --state: var(--stale); }
+.monitor-card[data-state="alarm"] {
+  --state: var(--fault);
+  border-color: var(--fault);
+  box-shadow: 0 0 0 2px var(--fault);
+}
+
+#alarm-card[data-active="true"] p {
+  color: var(--fault);
+}
+
+.alarm-active {
+  color: var(--fault);
+}
+
+.alarm-unacknowledged {
+  font-weight: 600;
+}
+
+.alarm-badge {
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: var(--badge);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
 
 .monitor-plc {
   padding-top: 10px;
@@ -602,7 +1117,8 @@ button[type="submit"]:hover {
 
 /* ---------- Petits écrans ---------- */
 
-@media (max-width: 860px) {
+/* Les interrupteurs et le bloc utilisateur élargissent la barre : la navigation passe en 2e ligne plus tôt */
+@media (max-width: 1680px) {
   header {
     flex-wrap: wrap;
     gap: 0 16px;
@@ -618,12 +1134,20 @@ button[type="submit"]:hover {
   header nav a {
     padding: 10px 12px;
   }
+}
 
+@media (max-width: 860px) {
   main {
     padding: 20px 16px 40px;
   }
 
+  .history-chart {
+    height: 240px;
+  }
+
   .plc-form,
+  .user-form,
+  .import-form,
   .history-form,
   .variable-form {
     grid-template-columns: 1fr;
