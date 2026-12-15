@@ -19,14 +19,23 @@ async function requireAuth(req, res, next) {
   }
 }
 
+// Rôles :
+// - operator  : consultation (tableau de bord, historique, alarmes, export), acquittement,
+//               ajout et modification des automates et des variables
+// - moderator : + suppression des automates et des variables
+// - admin     : + gestion des utilisateurs
+const ROLES = ["admin", "moderator", "operator"];
+const EDITORS = ["admin", "moderator"];
+
 // À placer après requireAuth
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!roles.includes(req.user?.role)) {
-      return res.status(403).json({ error: "Action réservée à l'administrateur" });
+      const who = roles.includes("moderator") ? "aux modérateurs et à l'administrateur" : "à l'administrateur";
+      return res.status(403).json({ error: `Action réservée ${who}` });
     }
     next();
   };
 }
 
-module.exports = { COOKIE, readSessionCookie, requireAuth, requireRole };
+module.exports = { COOKIE, ROLES, EDITORS, readSessionCookie, requireAuth, requireRole };

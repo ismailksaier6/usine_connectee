@@ -7,9 +7,13 @@ const STATEMENTS = [
      id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
      username VARCHAR(50) NOT NULL UNIQUE,
      password_hash VARCHAR(255) NOT NULL,
-     role ENUM('admin','operator') NOT NULL DEFAULT 'operator',
+     role ENUM('admin','moderator','operator') NOT NULL DEFAULT 'operator',
      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
    ) ENGINE=InnoDB`,
+
+  // Rôle « moderator » ajouté après la création de la table : rejouable sans effet
+  `ALTER TABLE users
+     MODIFY COLUMN role ENUM('admin','moderator','operator') NOT NULL DEFAULT 'operator'`,
 
   `CREATE TABLE IF NOT EXISTS sessions (
      token CHAR(64) NOT NULL PRIMARY KEY,

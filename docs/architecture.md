@@ -68,7 +68,7 @@ La décision (`nextAlarmStep`) est une fonction pure, testée sans base de donn�
 ## Connexion
 
 `POST /api/auth/login` crée une ligne dans `sessions` et un cookie `HttpOnly`, `SameSite=Strict`, valable 12 h.
-`requireAuth` protège toutes les autres routes sauf `/api/health` ; `requireRole("admin")` protège les suppressions.
+`requireAuth` protège toutes les autres routes sauf `/api/health` ; `requireRole("admin", "moderator")` protège les suppressions et `/api/modbus`, `requireRole("admin")` la gestion des comptes (`/api/users`).
 Dans le navigateur, `layout.js` renvoie vers `login.html` à la première réponse `401`.
 
 ## Base de données
@@ -85,7 +85,7 @@ users (1) ──< sessions
 | `variables` | Automate, registre, type de registre, type de donnée, ordre des mots, unité, équation, seuils min / max, fréquence, active, historique conservé |
 | `measurements` | Variable, valeur brute (`DOUBLE`), horodatage `DATETIME(3)` ; index `(variable_id, recorded_at)` |
 | `alarms` | Variable, seuil dépassé, pire valeur, début, fin, acquittement (qui, quand) |
-| `users` | Identifiant, mot de passe haché, rôle (`admin` / `operator`) |
+| `users` | Identifiant, mot de passe haché, rôle (`admin` / `moderator` / `operator`) |
 | `sessions` | Jeton, utilisateur, expiration |
 
 `plcs` et `variables` gardent aussi l’utilisateur qui a créé et modifié la ligne en dernier.

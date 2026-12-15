@@ -211,9 +211,28 @@ header nav a[aria-current="page"] {
   background: var(--titlebar);
 }
 
-/* Suppression réservée à l'administrateur (le serveur refuse aussi) */
-html:not([data-role="admin"]) .admin-only {
+/* Actions selon le rôle (le serveur refuse aussi) :
+   .editor-only pour modérateur et administrateur, .admin-only pour l'administrateur */
+html:not([data-role="admin"]) .admin-only,
+html:not([data-role="admin"]):not([data-role="moderator"]) .editor-only {
   display: none;
+}
+.readonly-note {
+  display: none;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--demo);
+  background: color-mix(in srgb, var(--demo) 10%, transparent);
+}
+html[data-role="operator"] .readonly-note {
+  display: block;
+}
+/* Opérateur : pas de formulaire, donc pas de place réservée à leurs messages */
+html[data-role="operator"] .panel-body > [role="status"]:empty {
+  display: none;
+}
+html[data-role="operator"] .panel-body > .readonly-note + h4 {
+  margin-top: 0;
 }
 
 /* ---------- Connexion ---------- */
@@ -362,6 +381,53 @@ input[type="checkbox"] {
   padding-left: 20px;
 }
 
+/* Gestion des utilisateurs */
+.user-form {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1.2fr auto;
+  gap: 14px;
+  align-items: start;
+}
+.user-form .form-actions {
+  padding-top: 23px;
+}
+.role-select {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--field);
+}
+.role-select:disabled {
+  opacity: 0.7;
+}
+.roles-table td:not(:first-child),
+.roles-table th:not(:first-child) {
+  text-align: center;
+  white-space: nowrap;
+}
+.roles-table td.no {
+  color: var(--muted);
+}
+.password-dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  color: var(--ink);
+}
+.password-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.password-dialog h3 {
+  margin-bottom: 14px;
+  font-size: 18px;
+}
+.dialog-help {
+  margin: 10px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
 .history-form {
   display: grid;
   grid-template-columns: 2fr 1.2fr 1.2fr auto;
@@ -801,6 +867,7 @@ button[type="submit"]:hover {
   }
 
   .plc-form,
+  .user-form,
   .import-form,
   .history-form,
   .variable-form {

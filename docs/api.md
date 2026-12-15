@@ -8,7 +8,7 @@ Corps et réponses en JSON (sauf l’import et l’export CSV). Les erreurs ont 
 | 200 / 201 | Succès / création |
 | 400 | Données invalides (le message précise le champ) |
 | 401 | Connexion requise (pas connecté ou session expirée), ou identifiants incorrects |
-| 403 | Action réservée à l’administrateur |
+| 403 | Action non autorisée pour le rôle de l’utilisateur |
 | 404 | Ressource introuvable |
 | 409 | Suppression refusée : des données y sont liées |
 | 413 | Export trop volumineux |
@@ -34,7 +34,8 @@ La session est un cookie `session` (`HttpOnly`, 12 heures), envoyé automatiquem
 | Rôle | Droits |
 |---|---|
 | `operator` | Tout consulter, ajouter, modifier, importer, acquitter les alarmes |
-| `admin` | Les mêmes, et supprimer automates et variables |
+| `moderator` | Les mêmes, supprimer automates et variables, lectures `/modbus` à la demande |
+| `admin` | Les mêmes, et gérer les comptes (`/users`) |
 
 - `POST /auth/login` → `200` avec l’utilisateur et le cookie ; `401` si l’identifiant ou le mot de passe est incorrect.
   ```json
@@ -69,7 +70,7 @@ Les comptes se créent avec `backend/scripts/create-user.js` (voir le README), p
   { "name": "Automate_Labo", "ip_address": "192.168.1.100", "port": 502, "unit_id": 1 }
   ```
 - `PUT /plcs/:id` → modifie l’automate (mêmes champs).
-- `DELETE /plcs/:id` (administrateur) → `409` si des variables lui sont associées.
+- `DELETE /plcs/:id` (modérateur ou administrateur) → `409` si des variables lui sont associées.
 
 ---
 
@@ -111,7 +112,7 @@ il repart de `pending` au redémarrage du backend.
   { "plc_id": 1, "name": "Température four", "register_address": 100, "unit": "°C", "interval_ms": 1000 }
   ```
 - `PUT /variables/:id` → modifie la variable ; pris en compte par l’acquisition en moins de 5 s.
-- `DELETE /variables/:id` (administrateur) → `409` si la variable a des mesures ou des alarmes, avec leur nombre
+- `DELETE /variables/:id` (modérateur ou administrateur) → `409` si la variable a des mesures ou des alarmes, avec leur nombre
   (`measurements`, `alarms`). `DELETE /variables/:id?withHistory=true` supprime aussi cet historique, définitivement.
 
 ### `POST /variables/import?plcId=1`
@@ -128,7 +129,7 @@ Ajoute les variables d’un fichier CSV (`Content-Type: text/csv`, 1 Mo et 1000 
 
 ---
 
-## Modbus (lecture à la demande) — `/modbus`
+## Modbus (lecture à la demande) — `/modbus` (modérateur ou administrateur)
 
 Corps commun : `ip`, `port` (défaut 502), `unitId` (défaut 1).
 
@@ -225,5 +226,26 @@ seuils actuels de la variable. `worst_value` : valeur la plus éloignée du seui
 ```
 
 ### `POST /alarms/:id/acknowledge`
-Acquitte l’alarme au nom de l’utilisateur connecté (administrateur ou opérateur).
+Acquitte l’alarme au nom de l’utilisateur connecté (tous les rôles).
 `404` si elle n’existe pas ou a déjà été acquittée.
+
+---
+
+## Utilisateurs — `/users` (administrateur)
+
+Un compte : `{ "id": 2, "username": "j.dupont", "role": "moderator", "created_at": "2026-12-15T08:00:00.000Z" }`.
+Rôles : `admin`, `moderator`, `operator`.
+
+### `GET /users`
+Liste des comptes (sans les mots de passe).
+
+### `POST /users`
+`{ "username": "j.dupont", "password": "au moins 8 caractères", "role": "operator" }`.
+Identifiant de 3 à 50 caractères (lettres sans accent, chiffres, `.` `_` `-`). `409` si l’identifiant existe déjà.
+
+### `PUT /users/:id`
+`{ "role": "moderator" }` et / ou `{ "password": "…" }`. Un nouveau mot de passe ferme les autres sessions
+du compte. Refusé (`400`) pour changer son propre rôle ; `409` si cela retirerait le dernier administrateur.
+
+### `DELETE /users/:id`
+Supprime le compte et ses sessions. Refusé pour son propre compte (`400`) et pour le dernier administrateur (`409`).

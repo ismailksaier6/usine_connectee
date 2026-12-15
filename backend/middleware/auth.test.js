@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { hashPassword, verifyPassword } = require("../services/authService");
-const { requireRole, readSessionCookie } = require("./auth");
+const { requireRole, readSessionCookie, EDITORS } = require("./auth");
 
 test("hashPassword / verifyPassword : bon et mauvais mot de passe", async () => {
   const stored = await hashPassword("motdepasse123");
@@ -12,11 +12,11 @@ test("hashPassword / verifyPassword : bon et mauvais mot de passe", async () => 
   assert.strictEqual(await verifyPassword("motdepasse123", "n'importe quoi"), false);
 });
 
-function runRole(role) {
+function runRole(role, allowed = ["admin"]) {
   let status = 200;
   let nextCalled = false;
   const res = { status: (s) => ((status = s), res), json: () => res };
-  requireRole("admin")({ user: role && { role } }, res, () => (nextCalled = true));
+  requireRole(...allowed)({ user: role && { role } }, res, () => (nextCalled = true));
   return { status, nextCalled };
 }
 
@@ -24,6 +24,16 @@ test("requireRole('admin') : admin passe, operator et anonyme reçoivent 403", (
   assert.deepStrictEqual(runRole("admin"), { status: 200, nextCalled: true });
   assert.deepStrictEqual(runRole("operator"), { status: 403, nextCalled: false });
   assert.deepStrictEqual(runRole(null), { status: 403, nextCalled: false });
+});
+
+test("requireRole(EDITORS) : admin et moderator passent, operator reçoit 403", () => {
+  assert.deepStrictEqual(runRole("admin", EDITORS), { status: 200, nextCalled: true });
+  assert.deepStrictEqual(runRole("moderator", EDITORS), { status: 200, nextCalled: true });
+  assert.deepStrictEqual(runRole("operator", EDITORS), { status: 403, nextCalled: false });
+});
+
+test("requireRole('admin') : un modérateur ne gère pas les utilisateurs", () => {
+  assert.deepStrictEqual(runRole("moderator"), { status: 403, nextCalled: false });
 });
 
 test("readSessionCookie : trouve le cookie parmi d'autres", () => {

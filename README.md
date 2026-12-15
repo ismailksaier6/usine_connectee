@@ -15,14 +15,15 @@ Projet réalisé dans le cadre du hackathon « SI de l’Usine Connectée » (PA
 3. [Technologies](#technologies)
 4. [Arborescence](#arborescence)
 5. [Installation et lancement](#installation-et-lancement)
-6. [Utilisation](#utilisation)
-7. [Tester avec le simulateur Modbus](#tester-avec-le-simulateur-modbus)
-8. [Accès depuis un autre poste du réseau](#accès-depuis-un-autre-poste-du-réseau)
-9. [API REST](#api-rest)
-10. [Tests](#tests)
-11. [Dépannage](#dépannage)
-12. [Sécurité et limites](#sécurité-et-limites)
-13. [Organisation Git](#organisation-git)
+6. [Comptes et rôles](#comptes-et-rôles)
+7. [Utilisation](#utilisation)
+8. [Tester avec le simulateur Modbus](#tester-avec-le-simulateur-modbus)
+9. [Accès depuis un autre poste du réseau](#accès-depuis-un-autre-poste-du-réseau)
+10. [API REST](#api-rest)
+11. [Tests](#tests)
+12. [Dépannage](#dépannage)
+13. [Sécurité et limites](#sécurité-et-limites)
+14. [Organisation Git](#organisation-git)
 
 ---
 
@@ -160,7 +161,7 @@ Aucun compte n’existe au départ : sans cette étape, impossible de se connect
 docker compose exec backend node scripts/create-user.js admin admin
 ```
 
-Le premier `admin` est l’identifiant, le second le rôle (`admin` ou `operator`). Le mot de passe est demandé ensuite
+Le premier `admin` est l’identifiant, le second le rôle (`admin`, `moderator` ou `operator`). Le mot de passe est demandé ensuite
 (8 caractères minimum) ; il s’affiche pendant la saisie. Pour un opérateur :
 
 ```bash
@@ -184,6 +185,23 @@ docker compose down               # arrêter (les données sont conservées)
 git pull                          # récupérer une nouvelle version, puis :
 docker compose up -d --build      # la lancer ; la base est mise à jour au démarrage, sans perte de données
 ```
+
+## Comptes et rôles
+
+Chaque utilisateur se connecte avec son identifiant et son mot de passe. Trois rôles :
+
+| | Opérateur | Modérateur | Administrateur |
+|---|---|---|---|
+| Tableau de bord, historique, alarmes, export CSV, acquittement | Oui | Oui | Oui |
+| Ajouter et modifier des automates et des variables, import CSV | Oui | Oui | Oui |
+| Supprimer des automates et des variables | Non | Oui | Oui |
+| Créer des utilisateurs et choisir leur rôle (onglet **Utilisateurs**) | Non | Non | Oui |
+
+Le premier administrateur se crée en ligne de commande (voir [Créer le premier compte](#4-créer-le-premier-compte)).
+Il crée ensuite les autres comptes dans l’onglet **Utilisateurs** : identifiant, mot de passe et rôle,
+puis change un rôle, donne un nouveau mot de passe (les sessions ouvertes du compte sont fermées)
+ou supprime un compte. Un administrateur ne peut ni changer son propre rôle ni supprimer son compte,
+et il reste toujours au moins un administrateur. Un changement de rôle s’applique immédiatement.
 
 ## Utilisation
 
@@ -246,7 +264,7 @@ avec un seuil max de `20` déclenche une alarme ; passer le seuil à `30` la ter
 
 ### Supprimer une variable
 
-Seul un administrateur peut supprimer une variable. Si elle a des mesures ou des alarmes, l’application demande
+Seuls un modérateur ou l’administrateur peuvent supprimer une variable. Si elle a des mesures ou des alarmes, l’application demande
 une confirmation, car elles sont supprimées **définitivement** avec elle. Pour les garder, la **désactiver**.
 
 ## Tester avec le simulateur Modbus
@@ -306,7 +324,7 @@ Vérifier depuis **Configuration** ou avec `POST /api/modbus/test`.
 ## API REST
 
 Toutes les routes sont préfixées par `/api` et demandent d’être connecté, sauf `/health`, `/auth/login` et `/auth/logout`.
-Les suppressions sont réservées à l’administrateur. Documentation complète : [docs/api.md](docs/api.md).
+Les suppressions sont réservées au modérateur et à l’administrateur, la gestion des comptes à l’administrateur. Documentation complète : [docs/api.md](docs/api.md).
 
 | Méthode | Route | Rôle |
 |---|---|---|
@@ -329,6 +347,8 @@ Les suppressions sont réservées à l’administrateur. Documentation complète
 | GET | `/alarms` | Journal des alarmes |
 | GET | `/alarms/summary` | Nombre d’alarmes en cours et à acquitter |
 | POST | `/alarms/:id/acknowledge` | Acquitter une alarme |
+| GET / POST | `/users` | Lister / créer des comptes (administrateur) |
+| PUT / DELETE | `/users/:id` | Changer le rôle ou le mot de passe / supprimer un compte (administrateur) |
 
 ## Tests
 
@@ -364,8 +384,9 @@ Le fonctionnement complet se teste avec le simulateur (voir plus haut).
 
 ## Sécurité et limites
 
-- Connexion obligatoire, avec deux rôles ; les droits sont vérifiés par le serveur. Les mots de passe sont hachés (scrypt)
-  et une session dure 12 heures. Choisir de vrais mots de passe avant d’utiliser l’application sur le réseau de l’usine.
+- Connexion obligatoire, avec trois rôles (opérateur, modérateur, administrateur) ; les droits sont vérifiés par le serveur.
+  Les mots de passe sont hachés (scrypt) et une session dure 12 heures. Choisir de vrais mots de passe avant d’utiliser
+  l’application sur le réseau de l’usine.
 - L’application est servie en **HTTP**, donc les mots de passe circulent en clair : à utiliser uniquement sur un réseau local
   de confiance, **jamais exposé sur Internet**.
 - Communication automate en **lecture seule** : aucune écriture de registre n’est possible depuis l’application.

@@ -9,8 +9,9 @@ const modbusRoutes = require('./routes/modbusRoutes');
 const variableRoutes = require('./routes/variableRoutes');
 const measurementRoutes = require('./routes/measurementRoutes');
 const authRoutes = require('./routes/authRoutes');
+const userRoutes = require('./routes/userRoutes');
 const alarmRoutes = require('./routes/alarmRoutes');
-const { requireAuth } = require('./middleware/auth');
+const { requireAuth, requireRole, EDITORS } = require('./middleware/auth');
 const { startMonitoring } = require('./services/monitoringService');
 const { startRetention } = require('./services/retentionService');
 const { loadOpenAlarms } = require('./services/alarmService');
@@ -49,9 +50,11 @@ app.use('/api/auth', authRoutes);
 app.use('/api', requireAuth);
 app.use('/api/plcs', plcRoutes);
 app.use('/api/variables', variableRoutes);
-app.use('/api/modbus', modbusRoutes);
+// Lectures Modbus de test : le serveur se connecte à l'adresse donnée, réservé aux modérateurs
+app.use('/api/modbus', requireRole(...EDITORS), modbusRoutes);
 app.use('/api/measurements', measurementRoutes);
 app.use('/api/alarms', alarmRoutes);
+app.use('/api/users', requireRole('admin'), userRoutes);
 
 
 // Route inconnue
