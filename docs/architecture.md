@@ -102,7 +102,7 @@ aux bases existantes, à chaque démarrage du backend. Toute modification des ta
 | Page | Script | Rôle |
 |---|---|---|
 | `login.html` | `login.js` | Connexion |
-| `index.html` | `dashboard.js` | Tableau de bord en direct, Chart.js |
+| `index.html` | `dashboard.js`, `plc-drawing.js` | Tableau de bord en direct : schéma de l’automate, alarmes à acquitter, courbes Chart.js |
 | `configuration.html` | `configuration.js`, `variables.js` | Automates et variables |
 | `history.html` | `history.js` | Courbe, statistiques et mesures d’une période, export CSV |
 | `alarms.html` | `alarms.js` | Journal des alarmes, acquittement |

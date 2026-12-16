@@ -28,20 +28,20 @@ Projet réalisé dans le cadre du hackathon « SI de l’Usine Connectée » (PA
 |---|---|
 | Automates et variables | Ajout, modification et suppression depuis le navigateur, import CSV, saisie rapide (`%MW400`), équation de conversion (`x / 100`) |
 | Acquisition | Lecture Modbus TCP de chaque variable à sa propre fréquence (≥ 200 ms) ; changements appliqués en moins de 5 s, **sans redémarrer** |
-| Tableau de bord | Une carte et un graphique par variable, en direct, avec les seuils |
+| Tableau de bord | Schéma de l’automate relié à ses variables, alarmes à acquitter, et une ligne par variable avec sa courbe en direct et ses seuils |
 | Seuils et alarmes | Min / max par variable, journal des alarmes et acquittement |
 | Historique | Courbe, statistiques et tableau par période ; conservation 7 jours, ou illimitée par variable |
 | Export CSV | Mesures d’une plage de dates, prêtes pour Excel |
 | Comptes et rôles | Connexion obligatoire ; opérateur, modérateur ou administrateur |
-| Accessibilité | Mode sombre, couleurs adaptées au daltonisme, voyants reconnaissables à leur forme |
+| Accessibilité | Thèmes sombre et clair, couleurs adaptées au daltonisme, voyants reconnaissables à leur forme |
 
 Mode d’emploi détaillé : [docs/utilisation.md](docs/utilisation.md).
 
-![Tableau de bord en mode sombre, avec une alarme en cours](docs/captures/tableau-de-bord.png)
+![Tableau de bord, avec une alarme en cours](docs/captures/tableau-de-bord.png)
 
 | Historique | Alarmes, avec les couleurs adaptées |
 |---|---|
-| ![Page Historique : courbe sur 8 heures](docs/captures/historique.png) | ![Page Alarmes : journal et acquittement](docs/captures/alarmes.png) |
+| ![Page Historique : courbe et statistiques, en thème clair](docs/captures/historique.png) | ![Page Alarmes : journal et acquittement](docs/captures/alarmes.png) |
 
 Captures réalisées avec le simulateur et des données d’exemple.
 

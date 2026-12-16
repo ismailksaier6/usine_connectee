@@ -89,9 +89,9 @@ Les états ne reposent jamais sur la couleur seule : chaque voyant a une forme, 
 | Carré | Défaut de lecture, variable déconnectée, alarme |
 | Anneau | Pas encore de lecture (en attente de données, variable non lue) |
 
-Deux interrupteurs dans l’en-tête, combinables et mémorisés dans le navigateur :
+Deux boutons en bas du menu (en haut sur téléphone), combinables et mémorisés dans le navigateur :
 
-- **Mode sombre** ;
+- **Mode clair** (le thème sombre est utilisé par défaut) ;
 - **Couleurs adaptées** : bleu, jaune et orange à la place du vert, de l’orange et du rouge, que les personnes
   daltoniennes (rouge-vert) confondent. Les seuils des graphiques suivent aussi.
 

@@ -1,9 +1,9 @@
-// Commun à toutes les pages : thème clair / sombre, couleurs adaptées et onglet actif.
+// Commun à toutes les pages : thème sombre / clair, couleurs adaptées et onglet actif.
 // Chargé dans <head> pour appliquer le thème avant l'affichage.
 (function () {
   // Texte, clé (attribut data- et stockage), valeur activée, valeur désactivée
   const SWITCHES = [
-    ["Mode sombre", "theme", "dark", "light"],
+    ["Mode clair", "theme", "light", "dark"],
     ["Couleurs adaptées", "colors", "adapted", "default"],
   ];
   const ROLE_LABELS = { admin: "Administrateur", moderator: "Modérateur", operator: "Opérateur" };
@@ -59,6 +59,14 @@
     }
   };
 
+  // Nom d'une icône du menu : visible au survol, toujours lu par les lecteurs d'écran
+  function railLabel(text) {
+    const label = document.createElement("span");
+    label.className = "rail-label";
+    label.textContent = text;
+    return label;
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     if (!onLoginPage) {
       window.refreshAlarmBadge();
@@ -76,8 +84,9 @@
     SWITCHES.forEach(([label, key, on, off]) => {
       const toggle = document.createElement("button");
       toggle.type = "button";
-      toggle.className = "theme-toggle";
-      toggle.textContent = label;
+      toggle.className = "rail-button";
+      toggle.dataset.action = key;
+      toggle.append(railLabel(label));
       toggle.setAttribute("aria-pressed", String(root.dataset[key] === on));
 
       toggle.addEventListener("click", () => {
@@ -109,27 +118,27 @@
       if (user.role === "admin") {
         const link = document.createElement("a");
         link.href = "users.html";
-        link.textContent = "Utilisateurs";
+        link.append(railLabel("Utilisateurs"));
         if (page === "users.html") link.setAttribute("aria-current", "page");
         document.querySelector("header nav")?.append(link);
       }
 
-      const session = document.createElement("div");
+      const session = document.createElement("p");
       session.className = "session";
-
-      const name = document.createElement("span");
-      name.textContent = `${user.username} · ${ROLE_LABELS[user.role] || user.role}`;
+      session.textContent = `${user.username}, ${(ROLE_LABELS[user.role] || user.role).toLowerCase()}`;
+      document.querySelector(".page-heading").append(session);
 
       const logout = document.createElement("button");
       logout.type = "button";
-      logout.textContent = "Déconnexion";
+      logout.className = "rail-button";
+      logout.dataset.action = "logout";
+      logout.append(railLabel("Déconnexion"));
       logout.addEventListener("click", async () => {
         await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
         location.replace("login.html");
       });
 
-      session.append(name, logout);
-      document.querySelector("header").append(session);
+      document.querySelector("header").append(logout);
     });
   });
 })();
