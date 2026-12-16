@@ -11,8 +11,19 @@ const MAX_POINTS = 20;
 
 let variables = [];
 let selectedIds = new Set();
+const expandedIds = new Set(); // variables dont la courbe est agrandie
 
 const charts = new Map();
+
+const plcDrawing = document.getElementById("plc-drawing");
+const drawingTitle = document.getElementById("drawing-title");
+const drawingSelect = document.getElementById("drawing-plc");
+const drawingNote = document.getElementById("drawing-note");
+const alarmFeed = document.getElementById("alarm-feed");
+const alarmFeedMessage = document.getElementById("alarm-feed-message");
+const ALARM_FEED_LIMIT = 4;
+
+let feedKey = null; // alarmes affichées : la liste n'est reconstruite que si elles changent
 
 let refreshVersion = 0;
 let refreshing = false;
@@ -103,12 +114,14 @@ function createVariableCard(variable) {
   const card = document.createElement("article");
   card.className = "monitor-card";
 
+  const heading = document.createElement("div");
   const title = document.createElement("h4");
   title.textContent = variable.name;
 
   const plc = document.createElement("p");
   plc.className = "monitor-plc";
   plc.textContent = variable.plc_name;
+  heading.append(title, plc);
 
   const value = document.createElement("p");
   value.className = "monitor-value";
@@ -124,7 +137,14 @@ function createVariableCard(variable) {
   const canvas = document.createElement("canvas");
   chartBox.append(canvas);
 
-  card.append(title, plc, value, status, chartBox);
+  const expand = document.createElement("button");
+  expand.type = "button";
+  expand.addEventListener("click", () => {
+    if (!expandedIds.delete(id)) expandedIds.add(id);
+    applyExpanded(id);
+  });
+
+  card.append(heading, value, chartBox, status, expand);
   variablesGrid.append(card);
 
   const chart = new Chart(canvas, {
@@ -135,7 +155,7 @@ function createVariableCard(variable) {
         {
           label: variable.name,
           data: [],
-          fill: true,
+          fill: false,
           tension: 0.25,
           pointRadius: 0,
           borderWidth: 2,
@@ -166,7 +186,23 @@ function createVariableCard(variable) {
   });
 
   applyChartTheme(chart);
-  charts.set(id, { chart, card, value, status });
+  charts.set(id, { chart, card, value, status, expand, name: variable.name });
+  applyExpanded(id);
+}
+
+// Petite courbe sans axes, ou grande courbe avec l'heure et l'échelle
+function applyExpanded(id) {
+  const { chart, card, expand, name } = charts.get(id);
+  const expanded = expandedIds.has(id);
+  card.dataset.expanded = expanded;
+  expand.textContent = expanded ? "Réduire" : "Agrandir";
+  expand.setAttribute("aria-expanded", String(expanded));
+  expand.setAttribute("aria-label", `${expanded ? "Réduire" : "Agrandir"} la courbe de ${name}`);
+
+  for (const axis of Object.values(chart.options.scales)) axis.display = expanded;
+  chart.data.datasets[0].fill = expanded;
+  chart.resize();
+  chart.update("none");
 }
 
 // Couleurs des graphiques lues dans le thème CSS actif
@@ -217,11 +253,15 @@ function updateCard(variable, points, statusText, latest = null, state = statusS
 
   if (latest === null) {
     card.value.textContent = "--";
+    card.reading = "--";
   } else {
+    // Virgule décimale, comme sur les autres pages ; jusqu'à 7 chiffres significatifs (float32)
+    const text = latest.toLocaleString("fr-FR", { maximumSignificantDigits: 10 });
     const unit = document.createElement("span");
     unit.className = "monitor-unit";
     unit.textContent = variable.unit || "";
-    card.value.replaceChildren(String(latest), unit);
+    card.value.replaceChildren(text, unit);
+    card.reading = `${text}${variable.unit ? ` ${variable.unit}` : ""}`;
   }
 
   card.status.textContent = statusText;
@@ -236,7 +276,7 @@ function buildCards() {
 
   const visible = visibleVariables();
 
-  monitoringCount.textContent = `${visible.length} variable(s) affichée(s)`;
+  monitoringCount.textContent = `${visible.length} affichée${visible.length > 1 ? "s" : ""} sur ${activeVariables().length}`;
 
   if (visible.length === 0) {
     const message = document.createElement("p");
@@ -270,6 +310,107 @@ async function loadConfiguration() {
 
   buildVariableFilters();
   buildCards();
+  buildDrawingChoices();
+}
+
+// ---------- Schéma de l'automate ----------
+
+// Automates ayant au moins une variable activée ; liste affichée seulement s'il y a un choix
+function buildDrawingChoices() {
+  const plcs = new Map(activeVariables().map((v) => [String(v.plc_id), v.plc_name]));
+  drawingSelect.replaceChildren(...[...plcs].map(([id, name]) => new Option(name, id)));
+  drawingSelect.hidden = plcs.size < 2;
+  renderDrawing();
+}
+
+drawingSelect.addEventListener("change", renderDrawing);
+
+function renderDrawing() {
+  const plcId = drawingSelect.value;
+  drawingTitle.textContent = drawingSelect.selectedOptions[0]?.text || "Automate";
+
+  const readings = visibleVariables()
+    .filter((v) => String(v.plc_id) === plcId)
+    .map((v) => {
+      const { reading = "--", card } = charts.get(String(v.id));
+      return { name: v.name, value: reading, state: card.dataset.state || "idle" };
+    });
+
+  // Place limitée : les alarmes d'abord, sinon l'ordre de la configuration (le tri est stable)
+  if (readings.length > DRAWING_MAX_CALLOUTS) {
+    readings.sort((a, b) => (b.state === "alarm") - (a.state === "alarm"));
+  }
+  drawPlc(plcDrawing, readings);
+
+  const hidden = readings.length - DRAWING_MAX_CALLOUTS;
+  if (readings.length === 0) drawingNote.textContent = "Aucune variable affichée pour cet automate.";
+  else if (hidden > 0) drawingNote.textContent = `${hidden} autre${hidden > 1 ? "s" : ""} variable${hidden > 1 ? "s" : ""} dans la liste ci-dessous.`;
+  else drawingNote.textContent = "";
+}
+
+// ---------- Alarmes à acquitter ----------
+
+function renderAlarmFeed(alarms) {
+  if (!alarms) {
+    alarmFeedMessage.textContent = "Alarmes indisponibles.";
+    return;
+  }
+
+  const pending = alarms.filter((a) => !a.acknowledged_at);
+  const shown = pending.slice(0, ALARM_FEED_LIMIT);
+  const describe = (a) => {
+    const unit = a.unit ? ` ${a.unit}` : "";
+    const format = (n) => `${n.toLocaleString("fr-FR")}${unit}`;
+    return `${format(a.worst_value)} (${a.kind} ${format(a.limit_value)})`;
+  };
+
+  // Reconstruire chaque seconde retirerait le bouton pendant un clic
+  const key = shown.map((a) => `${a.id}:${a.ended_at}`).join();
+  if (key !== feedKey) {
+    feedKey = key;
+    window.refreshAlarmBadge(); // compteurs à jour en même temps que la liste
+    alarmFeed.replaceChildren(
+      ...shown.map((alarm, index) => {
+        const item = document.createElement("li");
+        item.dataset.active = !alarm.ended_at;
+
+        const name = document.createElement("strong");
+        name.textContent = alarm.variable_name;
+        const value = document.createElement("p");
+        const date = document.createElement("p");
+        date.textContent = `${new Date(alarm.started_at).toLocaleString("fr-FR")}${alarm.ended_at ? "" : ", en cours"}`;
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Acquitter";
+        button.classList.toggle("button-primary", index === 0);
+        button.setAttribute("aria-label", `Acquitter l'alarme de ${alarm.variable_name}`);
+        button.addEventListener("click", () => acknowledgeAlarm(alarm.id, button));
+
+        item.append(name, value, date, button);
+        return item;
+      }),
+    );
+  }
+  shown.forEach((alarm, i) => {
+    alarmFeed.children[i].children[1].textContent = describe(alarm);
+  });
+
+  const more = pending.length - shown.length;
+  if (pending.length === 0) alarmFeedMessage.textContent = "Aucune alarme à acquitter.";
+  else alarmFeedMessage.textContent = more > 0 ? `Et ${more} autre${more > 1 ? "s" : ""} à acquitter.` : "";
+}
+
+async function acknowledgeAlarm(id, button) {
+  button.disabled = true;
+  try {
+    await apiRequest(`/alarms/${id}/acknowledge`, { method: "POST" });
+    window.refreshAlarmBadge();
+    refreshDashboard();
+  } catch (error) {
+    button.disabled = false;
+    alert(error.message);
+  }
 }
 
 // Convertir l'historique API en points
@@ -337,8 +478,6 @@ document.addEventListener("alarmsummary", (event) => {
 async function refreshMeasurements(version) {
   const visible = visibleVariables();
 
-  if (visible.length === 0) return;
-
   // Dernières valeurs et historiques sont indépendants
   const [latestResult, alarmsResult, ...historyResults] = await Promise.allSettled([
     fetchData("/measurements/latest"),
@@ -361,6 +500,7 @@ async function refreshMeasurements(version) {
       : null;
 
   const alarms = alarmsResult.status === "fulfilled" ? alarmsResult.value : null;
+  renderAlarmFeed(alarms);
 
   visible.forEach((variable, index) => {
     const id = String(variable.id);
@@ -403,6 +543,8 @@ async function refreshMeasurements(version) {
     const [text, state] = withAlarm(status, alarm, latestValue, variable);
     updateCard(variable, points, text, latestValue, state);
   });
+
+  renderDrawing();
 }
 
 // Actualisation générale

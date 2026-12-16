@@ -4,29 +4,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tableau de bord — Usine Connectée</title>
+    <link rel="icon" href="img/logo-icone.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" />
     <link rel="stylesheet" href="css/style.css" />
     <script src="js/layout.js"></script>
   </head>
   <body>
     <header>
-      <h1>SI de l'Usine Connectée</h1>
-      <nav>
-        <a href="index.html">Tableau de bord</a>
-        <a href="configuration.html">Configuration</a>
-        <a href="history.html">Historique</a>
-        <a href="alarms.html">Alarmes <span class="alarm-badge" hidden></span></a>
+      <h1><img src="img/logo-icone.svg" alt="SI de l'Usine Connectée" /></h1>
+      <nav aria-label="Menu principal">
+        <a href="index.html"><span class="rail-label">Tableau de bord</span></a>
+        <a href="history.html"><span class="rail-label">Historique</span></a>
+        <a href="alarms.html"><span class="rail-label">Alarmes</span><span class="alarm-badge" hidden></span></a>
+        <a href="configuration.html"><span class="rail-label">Configuration</span></a>
       </nav>
     </header>
 
-    <main class="dashboard">
+    <main>
       <div class="page-heading">
-        <h2>Tableau de bord de supervision</h2>
+        <h2>Tableau de bord</h2>
       </div>
 
-      <section class="dashboard-stats">
+      <section class="dashboard-stats" aria-label="Chiffres clés">
         <article class="stat-card">
           <h3>Automates configurés</h3>
           <p id="plc-count">--</p>
@@ -48,32 +49,50 @@
         </article>
       </section>
 
-      <section class="dashboard-panel">
-        <div class="monitoring-header">
-          <h3>Supervision des variables</h3>
+      <div class="overview">
+        <section class="schematic">
+          <div class="section-heading">
+            <h3 id="drawing-title">Automate</h3>
+            <select id="drawing-plc" class="role-select" aria-label="Automate affiché" hidden></select>
+          </div>
+          <svg id="plc-drawing" class="plc-drawing" role="img" aria-label="Schéma de l'automate relié à ses variables"></svg>
+          <p id="drawing-note" class="drawing-note"></p>
+        </section>
+
+        <section class="alarm-feed">
+          <div class="section-heading">
+            <h3>Alarmes à acquitter</h3>
+          </div>
+          <ul id="alarm-feed"></ul>
+          <p id="alarm-feed-message">Chargement…</p>
+          <a href="alarms.html">Voir le journal des alarmes</a>
+        </section>
+      </div>
+
+      <section class="variables-section">
+        <div class="section-heading">
+          <h3>Variables</h3>
           <span id="monitoring-count">0 variable affichée</span>
         </div>
 
-        <div class="variable-selection">
-          <div class="selection-heading">
-            <h4>Variables à afficher</h4>
+        <details class="variable-selection">
+          <summary>Choisir les variables à afficher</summary>
 
-            <div>
-              <button type="button" id="select-all">Tout sélectionner</button>
-
-              <button type="button" id="select-none">
-                Tout désélectionner
-              </button>
-            </div>
+          <div class="selection-actions">
+            <button type="button" id="select-all">Tout sélectionner</button>
+            <button type="button" id="select-none">Tout désélectionner</button>
           </div>
 
           <div id="variable-filters" class="variable-filters">
-            Chargement des variables...
+            Chargement des variables…
           </div>
-        </div>
+        </details>
 
+        <div class="variables-head" aria-hidden="true">
+          <span>Variable</span><span>Valeur</span><span>Tendance</span><span>État</span><span></span>
+        </div>
         <div id="variables-grid" class="variables-grid">
-          <p>Chargement des graphiques...</p>
+          <p>Chargement des variables…</p>
         </div>
       </section>
 
@@ -81,6 +100,8 @@
     </main>
 
     <script src="js/chart.umd.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/plc-drawing.js"></script>
     <script src="js/dashboard.js"></script>
   </body>
 </html>
