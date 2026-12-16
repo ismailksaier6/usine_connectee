@@ -1,7 +1,4 @@
-# SI de l’Usine Connectée, version 2
-
-Même application que `usine_connectee`, avec une nouvelle interface. Les deux versions sont indépendantes (dossier, ports,
-base de données, comptes) et peuvent tourner en même temps sur le même PC.
+# SI de l’Usine Connectée
 
 Application web **open source** de relevé et de supervision des données de process industriels.
 Elle lit périodiquement des variables d’automates (API/PLC) en **Modbus TCP**, les enregistre dans **MariaDB**
@@ -85,7 +82,7 @@ Détails et modèle de données : [docs/architecture.md](docs/architecture.md).
 ## Arborescence
 
 ```
-usine_connectee_v2/
+usine_connectee/
 ├── frontend/              Pages web (HTML, CSS, JS) et configuration Nginx
 ├── backend/               API REST et acquisition : routes → controllers → services
 ├── database/schema.sql    Tables de la base
@@ -101,7 +98,8 @@ usine_connectee_v2/
 
 ### Installation automatique (nouveau PC Windows)
 
-Copier le dossier du projet sur le nouveau PC (clé USB par exemple), puis lancer les deux fichiers de `installation/` :
+Copier le dossier **complet** du projet sur le nouveau PC (ZIP téléchargé depuis GitHub puis extrait, ou clé USB), puis lancer
+les deux fichiers de `installation/` depuis ce dossier :
 
 1. **`1-installer-outils.bat`** installe WSL 2, Git et Docker Desktop. **Redémarrer** ensuite le PC.
 2. **`2-demarrer-serveur.bat`** crée `.env` avec des mots de passe
@@ -119,11 +117,14 @@ Les étapes ci-dessous font la même chose à la main.
 - **Docker Desktop** (sous Windows : avec **WSL 2**)
 - Node.js 22+ uniquement pour lancer les tests ou développer le backend hors Docker
 
-### 1. Ouvrir le dossier du projet
+### 1. Récupérer le projet
 
 ```bash
-cd usine_connectee_v2
+git clone https://github.com/ismailksaier6/usine_connectee.git
+cd usine_connectee
 ```
+
+Si le dépôt est privé, se connecter à GitHub avec un compte autorisé.
 
 ### 2. Configurer l’environnement
 
@@ -180,8 +181,12 @@ Les comptes sont dans la base de **ce** PC : chaque installation crée les siens
 docker compose ps                 # état des conteneurs
 docker compose logs -f backend    # journal du backend (erreurs de lecture Modbus…)
 docker compose down               # arrêter (les données sont conservées)
-docker compose up -d --build      # relancer après une modification, sans perte de données
+git pull                          # récupérer une nouvelle version, puis :
+docker compose up -d --build      # la lancer ; la base est mise à jour au démarrage, sans perte de données
 ```
+
+> **Mise à jour depuis la première version** : l’application passe du port 8081 au port **8082**, et le simulateur de
+> `172.30.0.10` à **`172.31.0.10`**. Corriger l’IP de l’automate simulé dans **Configuration**, puis se reconnecter.
 
 ## Comptes et rôles
 
