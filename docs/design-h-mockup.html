@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>Design H</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+#h8{--p:#1b1c1e;--s:#242629;--k:#f1f1f2;--m:#a2a4a9;--l:#34363a;--w:#83868d;--g:#6fcf8f;--gb:#203a2a;--r:#ff7d72;--rb:#472523;--y:#f5b800;background:var(--p);color:var(--k);font:400 12px/1.45 Inter,sans-serif;font-variant-numeric:tabular-nums;border:1px solid var(--l);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:48px minmax(0,1fr)}
+#h8.w{--p:#fafafa;--s:#ededee;--k:#17181a;--m:#5e6167;--l:#dcdde0;--w:#7b7e85;--g:#1d6e3a;--gb:#dcf0e2;--r:#b92c21;--rb:#fbe2df}
+#h8 p{margin:0}#h8 .x{display:flex;justify-content:space-between;align-items:center;gap:10px}#h8 .b{border-top:1px solid var(--l)}
+#h8 nav{border-right:1px solid var(--l);display:flex;flex-direction:column;align-items:center;gap:8px;padding:13px 0;color:var(--m);font-size:18px}#h8 nav i{padding:7px;border-radius:7px;display:block}
+#h8 button{all:unset;cursor:pointer}#h8 button:focus-visible{outline:2px solid var(--y)}
+#h8 .q{flex:1;padding:12px 14px;border-left:1px solid var(--l)}#h8 .q:first-child{border:0}#h8 .q p:first-child{color:var(--m)}#h8 .q p:last-child{font-size:20px;font-weight:500}
+#h8 .tg{padding:2px 7px;border-radius:5px;font-weight:500;white-space:nowrap;background:var(--gb);color:var(--g)}#h8 .ko{background:var(--rb);color:var(--r)}
+#h8 .ro{display:grid;grid-template-columns:1fr .9fr 1.1fr 1.15fr;gap:10px;align-items:center;padding:9px 16px;border-top:1px solid var(--l)}
+#h8 .dr{fill:none;stroke:var(--w);stroke-width:1;stroke-linejoin:round}#h8 text{font-family:Inter,sans-serif;fill:var(--k)}
+#h8 .sp{fill:none;stroke:var(--k);stroke-width:1.5}
+</style>
+<h2 class="sr-only">Design H: charcoal dashboard with an outline drawing of the PLC wired to its three readings, a variables table and an alarm feed.</h2>
+<div id="h8">
+<nav><svg viewBox="0 0 512 512" width="26" height="26" aria-hidden="true" style="margin-bottom:8px"><rect width="512" height="512" rx="96" fill="#f5b800"/><g transform="translate(0 -28)"><path fill="#1f2a30" d="M88 416V152L197 244V152L306 244V152L424 252V416Z"/><path fill="none" stroke="#f5b800" stroke-width="28" d="M88 336H180L216 288L264 380L296 336H352"/><circle cx="356" cy="336" r="26" fill="#f5b800"/></g></svg><i class="ti ti-layout-dashboard" style="background:var(--s);color:var(--k)" aria-hidden="true"></i><i class="ti ti-chart-line" aria-hidden="true"></i><i class="ti ti-bell" style="color:var(--r)" aria-hidden="true"></i><i class="ti ti-adjustments" aria-hidden="true"></i><i class="ti ti-users" aria-hidden="true"></i><button id="sw" aria-label="Changer de thème" style="margin-top:auto"><i class="ti ti-sun" aria-hidden="true"></i></button></nav>
+<div>
+<div class="x" style="padding:13px 16px"><p style="font-size:18px;font-weight:600;letter-spacing:-.02em">Tableau de bord</p><span style="color:var(--m)">admin, administrateur</span></div>
+<div class="b" style="display:flex"><div class="q"><p>Automates</p><p>1</p></div><div class="q"><p>Variables</p><p>3</p></div><div class="q"><p>Activées</p><p>3</p></div><div class="q"><p>Alarmes actives</p><p style="color:var(--r)">1</p></div></div>
+<div class="b" style="display:grid;grid-template-columns:minmax(0,1fr) 168px">
+<div style="padding:14px 16px 8px"><div class="x"><p style="font-size:15px;font-weight:600">Simulateur</p><span class="tg">Connecté</span></div>
+<svg viewBox="0 0 410 206" style="display:block;width:100%" role="img" aria-label="Schéma de l'automate relié à ses trois variables">
+<g class="dr"><path d="M92 108H120M290 108H318M92 116H120M290 116H318"/><path d="M120 62H290V158H120ZM120 62L132 50H302L290 62M302 50V146L290 158M152 62V158M200 62V158M230 62V158M260 62V158M152 62L164 50M200 62L212 50M230 62L242 50M260 62L272 50"/><path d="M127 72H145V90H127ZM130 100H142M130 106H142M130 112H142M158 70H194V92H158ZM164 78H188M164 84H180M158 102H174V114H158ZM180 102H194V114H180ZM158 124H194V148H158ZM162 130H190M162 136H190M162 142H190"/><path d="M205 72H225V82H205ZM235 72H255V82H235ZM265 72H285V82H265ZM205 92H225V148H205ZM235 92H255V148H235ZM265 92H285V148H265Z"/><path d="M215 92V148M245 92V148M275 92V148M205 103H225M205 114H225M205 125H225M205 136H225M235 103H255M235 114H255M235 125H255M235 136H255M265 103H285M265 114H285M265 125H285M265 136H285"/><circle cx="136" cy="134" r="8"/><path d="M130 134H142M136 128V140"/></g>
+<path d="M215 77V30H100" fill="none" stroke="var(--r)" stroke-width="1.5"/><circle cx="215" cy="77" r="3" fill="var(--r)"/><path d="M245 77V30H308M275 142V184H308" fill="none" stroke="var(--g)" stroke-width="1.5"/><circle cx="245" cy="77" r="3" fill="var(--g)"/><circle cx="275" cy="142" r="3" fill="var(--g)"/>
+<text x="0" y="22" font-size="12" style="fill:var(--m)">Pression</text><text x="0" y="44" font-size="21" font-weight="500" style="fill:var(--r)">3,54 bar</text>
+<text x="314" y="22" font-size="12" style="fill:var(--m)">Température</text><text x="314" y="44" font-size="21" font-weight="500">23,39 °C</text>
+<text x="314" y="176" font-size="12" style="fill:var(--m)">Humidité</text><text x="314" y="198" font-size="21" font-weight="500">50,1 %</text></svg></div>
+<div style="border-left:1px solid var(--l);padding:14px"><p style="font-weight:600;margin-bottom:10px">Alarmes à acquitter</p>
+<div style="padding-bottom:10px"><p style="font-weight:500">Pression circuit</p><p style="color:var(--m)">3,58 bar à 14:03:55</p><span style="display:inline-block;margin-top:7px;background:var(--y);color:#1b1c1e;font-weight:500;border-radius:6px;padding:4px 10px">Acquitter</span></div>
+<div class="b" style="padding:10px 0"><p style="font-weight:500">Pression circuit</p><p style="color:var(--m)">3,58 bar à 14:02:21</p></div><div class="b" style="padding-top:10px"><p style="font-weight:500">Pression circuit</p><p style="color:var(--m)">3,59 bar à 14:00:53</p></div></div></div>
+<div class="ro" style="color:var(--m);background:var(--s);padding-block:7px"><span>Variable</span><span>Valeur</span><span>Tendance</span><span>État</span></div>
+<div class="ro" style="border:0"><span style="font-weight:500">Pression</span><span>3,54 bar</span><svg viewBox="0 0 110 22" aria-hidden="true"><path class="sp" d="M0 20L30 16 60 11 85 5 110 2"/></svg><span><span class="tg ko">Max 3,4 dépassé</span></span></div>
+<div class="ro"><span style="font-weight:500">Température</span><span>23,39 °C</span><svg viewBox="0 0 110 22" aria-hidden="true"><path class="sp" d="M0 14L35 13 70 10 110 8"/></svg><span><span class="tg">Données récentes</span></span></div>
+<div class="ro"><span style="font-weight:500">Humidité</span><span>50,1 %</span><svg viewBox="0 0 110 22" aria-hidden="true"><path class="sp" d="M0 14L50 14 80 12 110 11"/></svg><span><span class="tg">Données récentes</span></span></div>
+</div></div>
+<script>document.getElementById('sw').onclick=()=>document.getElementById('h8').classList.toggle('w')</script>

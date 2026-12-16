@@ -1,18 +1,12 @@
 @echo off
-rem Recupere le projet, le configure et demarre le serveur.
-rem Peut etre relance : il met alors a jour le projet, sans toucher aux donnees.
+rem Configure le projet et demarre le serveur. Peut etre relance sans toucher aux donnees.
 setlocal
 title Usine Connectee - 2. Demarrage du serveur
 
-set "DEPOT=https://github.com/ismailksaier6/usine_connectee.git"
-set "BRANCHE=main"
-set "DOSSIER=%USERPROFILE%\usine_connectee"
-set "SITE=http://localhost:8081"
+set "SITE=http://localhost:8082"
 
-rem Lance depuis une copie du projet : on utilise cette copie
-if exist "%~dp0..\docker-compose.yml" set "DOSSIER=%~dp0.."
+set "DOSSIER=%~dp0.."
 
-where git >nul 2>&1 || goto outils
 where docker >nul 2>&1 || goto outils
 
 echo [1/5] Docker
@@ -30,23 +24,11 @@ echo Docker est pret.
 
 echo.
 echo [2/5] Projet
-if exist "%DOSSIER%\docker-compose.yml" goto mise_a_jour
-echo Une fenetre GitHub peut s'ouvrir : le depot est prive, connectez-vous avec un compte autorise.
-git clone -b %BRANCHE% %DEPOT% "%DOSSIER%"
-if errorlevel 1 (
-  echo ERREUR : le projet n'a pas pu etre telecharge.
+if not exist "%DOSSIER%\docker-compose.yml" (
+  echo ERREUR : lancez ce fichier depuis le dossier installation du projet.
   goto fin
 )
 cd /d "%DOSSIER%" || goto fin
-goto configuration
-:mise_a_jour
-cd /d "%DOSSIER%" || goto fin
-if "%~1"=="a_jour" goto configuration
-rem La mise a jour peut remplacer ce fichier pendant son execution : on relance donc la nouvelle version
-(
-  git fetch origin %BRANCHE% && git switch %BRANCHE% && git merge --ff-only origin/%BRANCHE% || echo ATTENTION : pas de mise a jour, la version deja presente est utilisee.
-  "%~f0" a_jour
-)
 
 :configuration
 echo.
@@ -109,7 +91,7 @@ echo.
 echo ============================================================
 echo  Serveur demarre. Sur ce PC : %SITE%
 echo  Depuis un autre appareil du meme reseau :
-powershell -NoProfile -Command "Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } | ForEach-Object { '   http://' + $_.IPv4Address.IPAddress + ':8081' }"
+powershell -NoProfile -Command "Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } | ForEach-Object { '   http://' + $_.IPv4Address.IPAddress + ':8082' }"
 echo  Apres un redemarrage du PC, relancez ce fichier.
 echo ============================================================
 start "" %SITE%
@@ -120,7 +102,7 @@ echo ERREUR : le compte administrateur n'a pas pu etre verifie ou cree. Relancez
 goto fin
 
 :outils
-echo ERREUR : Git ou Docker est introuvable.
+echo ERREUR : Docker est introuvable.
 echo Lancez d'abord 1-installer-outils.bat, puis redemarrez le PC.
 
 :fin

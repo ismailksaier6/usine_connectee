@@ -1,4 +1,7 @@
-# SI de l’Usine Connectée
+# SI de l’Usine Connectée, version 2
+
+Même application que `usine_connectee`, avec une nouvelle interface. Les deux versions sont indépendantes (dossier, ports,
+base de données, comptes) et peuvent tourner en même temps sur le même PC.
 
 Application web **open source** de relevé et de supervision des données de process industriels.
 Elle lit périodiquement des variables d’automates (API/PLC) en **Modbus TCP**, les enregistre dans **MariaDB**
@@ -49,7 +52,7 @@ Captures réalisées avec le simulateur et des données d’exemple.
 
 ```
  Navigateur (poste du réseau local)
-        │  http://IP_DU_SERVEUR:8081
+        │  http://IP_DU_SERVEUR:8082
         ▼
  ┌──────────────┐  /api/*  ┌──────────────────┐   SQL   ┌──────────────┐
  │  frontend    │ ───────▶ │  backend         │ ──────▶ │  database    │
@@ -82,7 +85,7 @@ Détails et modèle de données : [docs/architecture.md](docs/architecture.md).
 ## Arborescence
 
 ```
-usine_connectee/
+usine_connectee_v2/
 ├── frontend/              Pages web (HTML, CSS, JS) et configuration Nginx
 ├── backend/               API REST et acquisition : routes → controllers → services
 ├── database/schema.sql    Tables de la base
@@ -98,16 +101,14 @@ usine_connectee/
 
 ### Installation automatique (nouveau PC Windows)
 
-Deux fichiers du dossier `installation/` suffisent, à copier sur le nouveau PC (clé USB par exemple) :
+Copier le dossier du projet sur le nouveau PC (clé USB par exemple), puis lancer les deux fichiers de `installation/` :
 
 1. **`1-installer-outils.bat`** installe WSL 2, Git et Docker Desktop. **Redémarrer** ensuite le PC.
-2. **`2-demarrer-serveur.bat`** télécharge le projet dans `C:\Users\<nom>\usine_connectee`, crée `.env` avec des mots de passe
+2. **`2-demarrer-serveur.bat`** crée `.env` avec des mots de passe
    aléatoires, démarre les conteneurs et demande le mot de passe du compte `admin`.
 
-- Si le dépôt est privé, se connecter à GitHub avec un compte autorisé quand la fenêtre s’ouvre.
 - Au premier lancement de Docker Desktop, accepter ses conditions d’utilisation.
-- Relancer le deuxième fichier après un redémarrage du PC, ou pour mettre à jour le projet : les données sont conservées.
-- Le serveur utilise toujours la version stable : ce fichier place le dossier sur la branche `main` et la met à jour.
+- Relancer le deuxième fichier après un redémarrage du PC : les données sont conservées.
 - La base est vide sur un nouveau PC : automates, variables et comptes ne sont pas copiés depuis l’ancien.
 
 Les étapes ci-dessous font la même chose à la main.
@@ -118,11 +119,10 @@ Les étapes ci-dessous font la même chose à la main.
 - **Docker Desktop** (sous Windows : avec **WSL 2**)
 - Node.js 22+ uniquement pour lancer les tests ou développer le backend hors Docker
 
-### 1. Récupérer le projet
+### 1. Ouvrir le dossier du projet
 
 ```bash
-git clone https://github.com/ismailksaier6/usine_connectee.git
-cd usine_connectee
+cd usine_connectee_v2
 ```
 
 ### 2. Configurer l’environnement
@@ -171,8 +171,8 @@ Les comptes sont dans la base de **ce** PC : chaque installation crée les siens
 
 ### 5. Vérifier
 
-- Application : <http://localhost:8081>, puis se connecter
-- Santé de l’API : <http://localhost:8081/api/health> → `{"status":"ok","database":"connected"}`
+- Application : <http://localhost:8082>, puis se connecter
+- Santé de l’API : <http://localhost:8082/api/health> → `{"status":"ok","database":"connected"}`
 
 ### Commandes utiles
 
@@ -180,8 +180,7 @@ Les comptes sont dans la base de **ce** PC : chaque installation crée les siens
 docker compose ps                 # état des conteneurs
 docker compose logs -f backend    # journal du backend (erreurs de lecture Modbus…)
 docker compose down               # arrêter (les données sont conservées)
-git pull                          # récupérer une nouvelle version, puis :
-docker compose up -d --build      # la lancer ; la base est mise à jour au démarrage, sans perte de données
+docker compose up -d --build      # relancer après une modification, sans perte de données
 ```
 
 ## Comptes et rôles
@@ -209,20 +208,20 @@ Le conteneur `simulator` est un automate Modbus TCP (port 502, Unit ID 1) dont l
 
 Comme sur un vrai automate, les registres contiennent des entiers : la valeur multipliée par 100.
 
-1. Le simulateur a une IP fixe sur le réseau Docker : **`172.30.0.10`** (définie dans `docker-compose.yml`).
-2. Dans **Configuration**, créer un automate avec l’IP `172.30.0.10`, port `502`, Unit ID `1`.
+1. Le simulateur a une IP fixe sur le réseau Docker : **`172.31.0.10`** (définie dans `docker-compose.yml`).
+2. Dans **Configuration**, créer un automate avec l’IP `172.31.0.10`, port `502`, Unit ID `1`.
 3. Toujours dans **Configuration**, importer `simulator/variables.csv` sur cet automate : il crée les trois variables
    avec leur équation et leurs seuils.
 4. Le tableau de bord affiche les trois courbes. La pression dépasse son seuil de 3,4 bar environ 40 secondes toutes les
    2 minutes : une alarme commence, puis se termine seule.
 
 > L’IP ne change pas quand les conteneurs sont recréés. Si `docker compose up` affiche « Pool overlaps »,
-> le sous-réseau `172.30.0.0/24` est déjà utilisé sur ce PC : le changer dans `docker-compose.yml`
+> le sous-réseau `172.31.0.0/24` est déjà utilisé sur ce PC : le changer dans `docker-compose.yml`
 > (avec l’IP du simulateur), puis mettre à jour l’IP de l’automate dans **Configuration**.
 
 ## Accès depuis un autre poste du réseau
 
-Le PC qui exécute Docker joue le rôle de serveur. L’application est publiée sur son port **8081**.
+Le PC qui exécute Docker joue le rôle de serveur. L’application est publiée sur son port **8082**.
 
 1. **Trouver l’IP du serveur** (carte Wi-Fi ou Ethernet connectée au réseau local) :
    ```powershell
@@ -233,7 +232,7 @@ Le PC qui exécute Docker joue le rôle de serveur. L’application est publiée
 2. **Désactiver le VPN** du serveur s’il y en a un (ou activer son option « autoriser le réseau local ») :
    un VPN actif bloque souvent les connexions venant des autres postes.
 3. **Depuis l’autre poste** (PC ou téléphone, connecté au **même réseau**, pas en données mobiles),
-   ouvrir `http://192.168.1.42:8081` (remplacer par l’IP du serveur).
+   ouvrir `http://192.168.1.42:8082` (remplacer par l’IP du serveur).
 
 Aucune règle de pare-feu n’est à créer : à l’installation, Docker Desktop autorise déjà les connexions
 entrantes vers les ports publiés (règle « Docker Desktop Backend »), y compris sur un réseau en profil **Public**.
@@ -241,11 +240,11 @@ Testé sur le réseau de l’école, depuis un téléphone.
 
 Si la page ne s’ouvre pas :
 
-- Vérifier depuis le serveur que `http://IP_DU_SERVEUR:8081/api/health` répond.
+- Vérifier depuis le serveur que `http://IP_DU_SERVEUR:8082/api/health` répond.
 - Vérifier que la règle « Docker Desktop Backend » est active (Pare-feu Windows → Règles de trafic entrant).
-  À défaut, la créer pour le port 8081 (PowerShell **administrateur**) :
+  À défaut, la créer pour le port 8082 (PowerShell **administrateur**) :
   ```powershell
-  New-NetFirewallRule -DisplayName "Usine Connectee 8081" -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow
+  New-NetFirewallRule -DisplayName "Usine Connectee 8082" -Direction Inbound -Protocol TCP -LocalPort 8082 -Action Allow
   ```
 - Certains réseaux (Wi-Fi invité) isolent les appareils entre eux : utiliser alors un partage de connexion
   ou un routeur dédié auquel les deux postes se connectent.

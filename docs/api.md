@@ -1,6 +1,6 @@
 # API REST
 
-Base : `http://IP_DU_SERVEUR:8081/api` (Nginx relaie `/api` vers le backend, port interne 3000).
+Base : `http://IP_DU_SERVEUR:8082/api` (Nginx relaie `/api` vers le backend, port interne 3000).
 Corps et réponses en JSON (sauf l’import et l’export CSV). Les erreurs ont la forme `{ "error": "message" }`.
 
 | Code | Signification |
@@ -29,7 +29,7 @@ Corps et réponses en JSON (sauf l’import et l’export CSV). Les erreurs ont 
 ## Connexion — `/auth`
 
 Toutes les routes demandent d’être connecté, sauf `GET /health`, `POST /auth/login` et `POST /auth/logout`.
-La session est un cookie `session` (`HttpOnly`, 12 heures), envoyé automatiquement par le navigateur.
+La session est un cookie `session_v2` (`HttpOnly`, 12 heures), envoyé automatiquement par le navigateur.
 
 | Rôle | Droits |
 |---|---|
@@ -47,8 +47,8 @@ La session est un cookie `session` (`HttpOnly`, 12 heures), envoyé automatiquem
 Avec `curl`, garder le cookie dans un fichier :
 
 ```bash
-curl -c cookies.txt -H "Content-Type: application/json" -d '{"username":"admin","password":"…"}' http://localhost:8081/api/auth/login
-curl -b cookies.txt http://localhost:8081/api/variables
+curl -c cookies.txt -H "Content-Type: application/json" -d '{"username":"admin","password":"…"}' http://localhost:8082/api/auth/login
+curl -b cookies.txt http://localhost:8082/api/variables
 ```
 
 Le premier administrateur se crée avec `backend/scripts/create-user.js` (voir le README), les autres comptes avec `/users`.

@@ -1,9 +1,10 @@
 const { getSessionUser } = require("../services/authService");
 
-const COOKIE = "session";
+// Nom propre à la v2 : les cookies ne distinguent pas les ports, la v1 sur le même PC écraserait la session
+const COOKIE = "session_v2";
 
 function readSessionCookie(req) {
-  const match = (req.headers.cookie || "").match(/(?:^|;\s*)session=([^;]*)/);
+  const match = (req.headers.cookie || "").match(/(?:^|;\s*)session_v2=([^;]*)/);
   return match ? match[1] : null;
 }
 

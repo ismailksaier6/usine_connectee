@@ -3,7 +3,7 @@
 ## Vue d’ensemble
 
 ```
-Navigateur ──HTTP:8081──▶ Nginx (frontend) ──/api──▶ Express (backend) ──SQL──▶ MariaDB
+Navigateur ──HTTP:8082──▶ Nginx (frontend) ──/api──▶ Express (backend) ──SQL──▶ MariaDB
                                                           │
                                                           └──Modbus TCP:502──▶ Automates / simulateur
 ```
@@ -12,10 +12,10 @@ Quatre services Docker Compose sur un même réseau Docker :
 
 | Service | Image | Rôle | Port publié |
 |---|---|---|---|
-| `frontend` | `nginx:stable-alpine` | Sert les pages, relaie `/api` vers `backend:3000` | 8081 |
+| `frontend` | `nginx:stable-alpine` | Sert les pages, relaie `/api` vers `backend:3000` | 8082 |
 | `backend` | `backend/Dockerfile` (Node 22) | API REST + acquisition périodique | — |
 | `database` | `mariadb:11.4` | Configuration et mesures (volume `mariadb_data`) | — |
-| `simulator` | `simulator/Dockerfile` | Automate Modbus TCP de test, valeurs variables | 5020 |
+| `simulator` | `simulator/Dockerfile` | Automate Modbus TCP de test, valeurs variables | 5021 |
 
 Seul le frontend est exposé au réseau : la base de données n’est pas accessible depuis l’extérieur.
 

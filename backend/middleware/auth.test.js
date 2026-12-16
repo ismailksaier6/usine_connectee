@@ -37,7 +37,7 @@ test("requireRole('admin') : un modérateur ne gère pas les utilisateurs", () =
 });
 
 test("readSessionCookie : trouve le cookie parmi d'autres", () => {
-  assert.strictEqual(readSessionCookie({ headers: { cookie: "theme=dark; session=abc" } }), "abc");
-  assert.strictEqual(readSessionCookie({ headers: { cookie: "mysession=abc" } }), null);
+  assert.strictEqual(readSessionCookie({ headers: { cookie: "session=v1; session_v2=abc" } }), "abc");
+  assert.strictEqual(readSessionCookie({ headers: { cookie: "mysession_v2=abc" } }), null);
   assert.strictEqual(readSessionCookie({ headers: {} }), null);
 });
